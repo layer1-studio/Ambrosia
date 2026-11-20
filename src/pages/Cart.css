@@ -12,7 +12,7 @@
 }
 
 .cart-item-row {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(86, 10, 30, 0.08);
 }
 
 .item-thumbnail img {
@@ -22,9 +22,9 @@
 .qty-btn {
     width: 30px;
     height: 30px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(86, 10, 30, 0.16);
     background: transparent;
-    color: #fff;
+    color: var(--color-ink);
     border-radius: 4px;
     cursor: pointer;
     display: flex;
@@ -34,8 +34,8 @@
 }
 
 .qty-btn:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    border-color: var(--color-secondary);
+    color: var(--color-secondary);
 }
 
 @media (max-width: 992px) {
@@ -46,7 +46,7 @@
 }
 
 .border-bottom {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(86, 10, 30, 0.08);
 }
 
 .empty-cart-btn {
@@ -56,7 +56,7 @@
 
 /* Summary Alignment & Gaps */
 .cart-summary {
-    background: rgba(255, 255, 255, 0.02);
+    background: rgba(86, 10, 30, 0.02);
     backdrop-filter: blur(10px);
     padding: 3rem;
     position: sticky;
@@ -67,7 +67,7 @@
     font-size: 1.8rem;
     letter-spacing: 0.05em;
     margin-bottom: 2.5rem;
-    border-bottom: 1px solid rgba(217, 214, 186, 0.2);
+    border-bottom: 1px solid rgba(86, 10, 30, 0.24);
     padding-bottom: 1rem;
 }
 
@@ -84,7 +84,7 @@
 .summary-row.shipping {
     margin-bottom: 2rem;
     padding-bottom: 2rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(86, 10, 30, 0.08);
 }
 
 .summary-row.total {
@@ -92,24 +92,24 @@
 }
 
 .summary-label {
-    color: #888;
+    color: var(--color-ink-muted);
     text-transform: uppercase;
     font-size: 0.75rem;
     letter-spacing: 0.1em;
 }
 
 .summary-value {
-    color: #fff;
+    color: var(--color-ink);
     font-weight: 500;
 }
 
 .total-label {
-    color: #fff;
+    color: var(--color-ink);
     font-size: 1.1rem;
 }
 
 .total-value {
-    color: var(--color-primary);
+    color: var(--color-secondary);
     font-size: 1.5rem;
     font-weight: 700;
 }

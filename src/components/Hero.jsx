@@ -33,9 +33,8 @@ const Hero = () => {
             </div>
 
             <div className="hero-content">
-                <span className="hero-eyebrow">Ambrosia — The Sovereign Spice of Ceylon</span>
                 <h1 className="hero-title">
-                    Divine Essence
+                    Ambrosia — The Sovereign Spice of Ceylon
                 </h1>
                 <p className="hero-desc">
                     Experience the gold standard of spices. Authentic,

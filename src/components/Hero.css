@@ -55,21 +55,9 @@
     padding: 0 1rem;
 }
 
-.hero-eyebrow {
-    display: block;
-    color: var(--color-primary);
-    text-transform: uppercase;
-    letter-spacing: 0.4em;
-    font-size: 0.9rem;
-    margin-bottom: 1.5rem;
-    font-weight: 500;
-    opacity: 0;
-    animation: fadeIn 1s ease-out 0.5s forwards;
-}
-
 .hero-title {
     font-size: 5rem;
-    color: #fff;
+    color: var(--color-primary);
     margin-bottom: 2rem;
     line-height: 1;
     text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);

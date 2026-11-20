@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { cartKey, toCartItem } from '../utils/products';
 
 const CartContext = createContext();
 
@@ -8,7 +9,9 @@ export const CartProvider = ({ children }) => {
     const [cartItems, setCartItems] = useState(() => {
         try {
             const savedCart = localStorage.getItem('ambrosia_cart');
-            return savedCart ? JSON.parse(savedCart) : [];
+            // Lines saved before pack sizes existed have no cartId and no size, so
+            // they can't be priced correctly any more — drop them.
+            return savedCart ? JSON.parse(savedCart).filter(item => item.cartId) : [];
         } catch (error) {
             console.error("Failed to parse cart data:", error);
             return [];
@@ -19,34 +22,39 @@ export const CartProvider = ({ children }) => {
         localStorage.setItem('ambrosia_cart', JSON.stringify(cartItems));
     }, [cartItems]);
 
-    const addToCart = (product) => {
+    // `size` is the chosen pack size ({ label, price, stock }), if the product has sizes.
+    // Each size is its own cart line; lines are identified by cartKey(item).
+    const addToCart = (product, size = null, quantity = 1) => {
+        // A gift pack (from makeGiftPack) is already a complete cart line.
+        const line = product.isGiftPack ? product : toCartItem(product, size);
+        const key = cartKey(line);
         setCartItems(prevItems => {
-            const existingItem = prevItems.find(item => item.id === product.id);
+            const existingItem = prevItems.find(item => cartKey(item) === key);
             if (existingItem) {
                 // Prevent unreasonable quantities
-                if (existingItem.quantity >= 50) return prevItems;
+                const nextQty = Math.min(50, existingItem.quantity + quantity);
                 return prevItems.map(item =>
-                    item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+                    cartKey(item) === key ? { ...item, quantity: nextQty } : item
                 );
             }
-            return [...prevItems, { ...product, quantity: 1 }];
+            return [...prevItems, { ...line, quantity: Math.min(50, quantity) }];
         });
     };
 
-    const removeFromCart = (productId) => {
-        setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
+    const removeFromCart = (key) => {
+        setCartItems(prevItems => prevItems.filter(item => cartKey(item) !== key));
     };
 
-    const updateQuantity = (productId, quantity) => {
+    const updateQuantity = (key, quantity) => {
         if (quantity < 1) {
-            removeFromCart(productId);
+            removeFromCart(key);
             return;
         }
         if (quantity > 50) return; // Max limit per item
 
         setCartItems(prevItems =>
             prevItems.map(item =>
-                item.id === productId ? { ...item, quantity } : item
+                cartKey(item) === key ? { ...item, quantity } : item
             )
         );
     };

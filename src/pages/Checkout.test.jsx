@@ -42,7 +42,7 @@ describe('Checkout Page', () => {
             </BrowserRouter>
         );
 
-        const form = screen.getByRole('button', { name: /Confirm Order/i }).closest('form');
+        const form = screen.getByRole('button', { name: /Submit order/i }).closest('form');
         fireEvent.submit(form);
 
         expect(window.alert).toHaveBeenCalledWith('Kindly provide a valid email address.');
@@ -60,7 +60,7 @@ describe('Checkout Page', () => {
         const emailInput = screen.getByPlaceholderText('Email Address');
         fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
 
-        const form = screen.getByRole('button', { name: /Confirm Order/i }).closest('form');
+        const form = screen.getByRole('button', { name: /Submit order/i }).closest('form');
         fireEvent.submit(form);
 
         expect(window.alert).toHaveBeenCalledWith('Kindly provide a valid email address.');
@@ -78,10 +78,46 @@ describe('Checkout Page', () => {
         // Fill email correctly but leave others empty
         fireEvent.change(screen.getByPlaceholderText('Email Address'), { target: { value: 'test@example.com' } });
 
-        const form = screen.getByRole('button', { name: /Confirm Order/i }).closest('form');
+        const form = screen.getByRole('button', { name: /Submit order/i }).closest('form');
         fireEvent.submit(form);
 
         // Expect alert for missing fields
         expect(window.alert).toHaveBeenCalledWith('Please complete all required fields for delivery.');
+    });
+
+    test('asks for the payment slip once delivery details are complete', () => {
+        render(
+            <BrowserRouter>
+                <CurrencyProvider>
+                    <Checkout />
+                </CurrencyProvider>
+            </BrowserRouter>
+        );
+
+        const fill = (placeholder, value) => fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
+        fill('Email Address', 'test@example.com');
+        fill('First Name', 'Ada');
+        fill('Last Name', 'Perera');
+        fill('Address', '1 Galle Road');
+        fill('City', 'Colombo');
+        fill('Postal Code', '00300');
+        fill('Country', 'Sri Lanka');
+
+        fireEvent.submit(screen.getByRole('button', { name: /Submit order/i }).closest('form'));
+
+        expect(screen.getByText('Please upload your payment slip.')).toBeInTheDocument();
+    });
+
+    test('shows the bank details and amount to transfer', () => {
+        render(
+            <BrowserRouter>
+                <CurrencyProvider>
+                    <Checkout />
+                </CurrencyProvider>
+            </BrowserRouter>
+        );
+        expect(screen.getByText(/Payment by bank transfer/i)).toBeInTheDocument();
+        expect(screen.getByText('Account number')).toBeInTheDocument();
+        expect(screen.getByText(/Upload payment slip/i)).toBeInTheDocument();
     });
 });

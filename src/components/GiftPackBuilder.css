@@ -1,0 +1,329 @@
+.gp-intro {
+    margin-bottom: 2.5rem;
+}
+
+.gp-intro p {
+    color: var(--color-ink-muted);
+    max-width: 560px;
+    margin: 0;
+}
+
+.gp-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.gp-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+}
+
+@media (min-width: 1024px) {
+    .gp-layout {
+        grid-template-columns: 1fr 360px;
+        align-items: start;
+    }
+}
+
+.gp-products {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.5rem;
+}
+
+.gp-card {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.gp-card-soldout {
+    opacity: 0.55;
+}
+
+.gp-card-image {
+    height: 200px;
+    overflow: hidden;
+}
+
+.gp-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gp-card-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    flex: 1;
+}
+
+.gp-card-body h3 {
+    font-family: var(--font-heading);
+    color: var(--color-ink);
+    font-size: 1.15rem;
+    margin: 0;
+}
+
+.gp-card-footer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.gp-card-price {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.gp-add-btn {
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--color-secondary);
+    background: transparent;
+    color: var(--color-secondary);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.gp-add-btn:hover:not(:disabled) {
+    background: var(--color-primary);
+    color: #0a0a0a;
+}
+
+.gp-add-btn:disabled {
+    border-color: rgba(86, 10, 30, 0.19);
+    color: var(--color-ink-muted);
+    cursor: not-allowed;
+}
+
+/* ---- Gift box panel ---- */
+.gp-box {
+    background: #fff;
+    border: 1px solid rgba(86, 10, 30, 0.1);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+}
+
+@media (min-width: 1024px) {
+    .gp-box {
+        position: sticky;
+        top: 7rem;
+    }
+}
+
+.gp-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1.25rem;
+}
+
+.gp-box-header h2 {
+    color: var(--color-secondary);
+    font-size: 1.5rem;
+    margin: 0;
+}
+
+.gp-count {
+    font-size: 0.8rem;
+    color: var(--color-ink-muted);
+    letter-spacing: 0.1em;
+}
+
+.gp-count.ready {
+    color: var(--color-secondary);
+}
+
+.gp-empty {
+    color: var(--color-ink-muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+}
+
+.gp-box-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.5rem;
+}
+
+.gp-box-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(86, 10, 30, 0.1);
+}
+
+.gp-box-item img {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.gp-box-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.gp-box-item-name {
+    color: var(--color-ink);
+    font-size: 0.85rem;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gp-box-item-meta {
+    color: var(--color-ink-muted);
+    font-size: 0.75rem;
+    margin: 0.15rem 0 0;
+}
+
+.gp-qty {
+    display: flex;
+    align-items: center;
+    border: 1px solid rgba(86, 10, 30, 0.19);
+}
+
+.gp-qty button {
+    background: transparent;
+    border: none;
+    color: var(--color-ink);
+    padding: 0.35rem 0.45rem;
+    cursor: pointer;
+    display: flex;
+}
+
+.gp-qty button:disabled {
+    color: var(--color-ink-muted);
+    cursor: not-allowed;
+}
+
+.gp-qty span {
+    min-width: 1.5rem;
+    text-align: center;
+    color: var(--color-ink);
+    font-size: 0.8rem;
+}
+
+.gp-remove {
+    background: transparent;
+    border: none;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+    display: flex;
+}
+
+.gp-remove:hover {
+    color: #ef4444;
+}
+
+.gp-message-label {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--color-ink-muted);
+    margin-bottom: 0.5rem;
+}
+
+.gp-message {
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    background: var(--color-cream);
+    border: 1px solid rgba(86, 10, 30, 0.16);
+    color: var(--color-ink);
+    padding: 0.75rem;
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+}
+
+.gp-message:focus {
+    border-color: var(--color-secondary);
+}
+
+.gp-message-count {
+    text-align: right;
+    font-size: 0.7rem;
+    color: var(--color-ink-muted);
+    margin: 0.25rem 0 1.25rem;
+}
+
+.gp-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    color: var(--color-ink-muted);
+    padding-top: 1rem;
+    border-top: 1px solid rgba(86, 10, 30, 0.13);
+    margin-bottom: 1.25rem;
+}
+
+.gp-fee {
+    border-top: none;
+    padding-top: 0;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.gp-total {
+    color: var(--color-secondary);
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.gp-cart-btn {
+    width: 100%;
+    padding: 1rem;
+    background: var(--color-primary);
+    border: none;
+    color: #0a0a0a;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.gp-cart-btn:hover:not(:disabled) {
+    background: var(--color-primary-dark);
+}
+
+.gp-cart-btn:disabled {
+    background: var(--color-cream-soft);
+    color: var(--color-ink-muted);
+    cursor: not-allowed;
+}
+
+/* Gift pack contents shown under the line in the cart */
+.gp-contents-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.35rem 0 0;
+    font-size: 0.75rem;
+    color: var(--color-ink-muted);
+    line-height: 1.6;
+}

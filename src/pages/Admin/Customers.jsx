@@ -3,6 +3,7 @@ import { db } from '../../firebase';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCurrency } from '../../context/CurrencyContext';
+import { isCapturedOrder } from '../../utils/payments';
 import './Admin.css';
 
 const TABS = ['All', 'Clients', 'Subscribers', 'Both'];
@@ -20,7 +21,8 @@ const Customers = () => {
     useEffect(() => {
         const qOrders = query(collection(db, "orders"), orderBy("created_at", "desc"));
         const unsubscribeOrders = onSnapshot(qOrders, (snapshot) => {
-            setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+            // Only approved/paid orders count towards a customer's history and spend.
+            setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(isCapturedOrder));
         });
 
         const qSubscribers = query(collection(db, "subscribers"), orderBy("date", "desc"));

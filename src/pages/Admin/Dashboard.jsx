@@ -7,6 +7,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { DollarSign, ShoppingBag, Users, Tag, TrendingUp, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useCurrency } from '../../context/CurrencyContext';
+import { isCapturedOrder } from '../../utils/payments';
 import './Admin.css';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -51,7 +52,8 @@ const Dashboard = () => {
                 status: doc.data().status || 'Pending',
             }));
             ordersData.sort((a, b) => (a.dateObj || 0) - (b.dateObj || 0));
-            setOrders(ordersData);
+            // Bank transfers still awaiting approval (or rejected) aren't sales yet.
+            setOrders(ordersData.filter(isCapturedOrder));
             setLoading(false);
         });
 

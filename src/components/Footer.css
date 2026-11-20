@@ -78,22 +78,6 @@
     color: var(--color-primary);
 }
 
-.newsletter-input {
-    background: rgba(230, 220, 201, 0.08);
-    border: 1px solid rgba(230, 220, 201, 0.25);
-    color: var(--color-cream) !important;
-    border-radius: var(--radius-md);
-}
-
-.newsletter-input::placeholder {
-    color: rgba(230, 220, 201, 0.45);
-}
-
-.newsletter-input:focus {
-    border-color: var(--color-primary);
-    background: rgba(230, 220, 201, 0.14);
-}
-
 .footer-bottom {
     text-align: center;
     padding-top: 2rem;

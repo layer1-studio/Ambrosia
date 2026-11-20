@@ -1,7 +1,7 @@
 .store-header {
     padding: 10rem 0 4rem;
-    background: #0a0a0a;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--color-cream);
+    border-bottom: 1px solid rgba(86, 10, 30, 0.08);
 }
 
 /* The "py-12" utility on .store-content isn't taking effect in this build,
@@ -35,8 +35,8 @@
 .filter-btn {
     padding: 0.8rem 2rem;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #888;
+    border: 1px solid rgba(86, 10, 30, 0.16);
+    color: var(--color-ink-muted);
     border-radius: 50px;
     cursor: pointer;
     transition: all 0.3s ease;
@@ -46,14 +46,14 @@
 }
 
 .filter-btn:hover {
-    color: #fff;
+    color: var(--color-ink);
     border-color: #fff;
 }
 
 .filter-btn.active {
-    background: rgba(217, 214, 186, 0.1);
-    color: var(--color-primary);
-    border-color: var(--color-primary);
+    background: rgba(86, 10, 30, 0.1);
+    color: var(--color-secondary);
+    border-color: var(--color-secondary);
     font-weight: 600;
     box-shadow: 0 0 15px rgba(217, 214, 186, 0.1);
 }
@@ -73,7 +73,7 @@
 }
 
 .store-item-card {
-    background: #151515;
+    background: #fff;
     border-radius: var(--radius-lg);
     overflow: hidden;
     transition: all 0.4s ease;
@@ -104,7 +104,7 @@
     position: absolute;
     top: 1rem;
     right: 1rem;
-    background: rgba(217, 214, 186, 0.9);
+    background: rgba(242, 234, 217, 0.92);
     color: #000;
     font-size: 0.7rem;
     padding: 0.4rem 0.8rem;
@@ -119,7 +119,7 @@
 }
 
 .item-cat {
-    color: var(--color-primary);
+    color: var(--color-secondary);
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 2px;
@@ -128,7 +128,7 @@
 }
 
 .item-name {
-    color: #fff;
+    color: var(--color-ink);
     font-size: 1.4rem;
     margin-bottom: 0.5rem;
     font-family: var(--font-heading);
@@ -136,7 +136,7 @@
 
 .item-price {
     font-size: 1.25rem;
-    color: #fff;
+    color: var(--color-ink);
     font-weight: 700;
     margin-bottom: 1.5rem;
 }
@@ -145,8 +145,8 @@
     width: 100%;
     padding: 1rem;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff;
+    border: 1px solid rgba(86, 10, 30, 0.16);
+    color: var(--color-ink);
     cursor: pointer;
     transition: all 0.3s ease;
     text-transform: uppercase;
@@ -156,6 +156,18 @@
 
 .store-item-card:hover .add-cart-btn {
     background: var(--color-primary);
-    border-color: var(--color-primary);
+    border-color: var(--color-secondary);
     color: #000;
+}
+.store-size-picker {
+    justify-content: center;
+    margin-bottom: 1.25rem;
+}
+
+.filter-btn-gift {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-color: rgba(168, 123, 47, 0.45);
+    color: var(--color-secondary);
 }

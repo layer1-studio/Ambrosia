@@ -6,11 +6,13 @@
  * the `orders` collection; these functions just watch for it.
  *
  *   - notifyOnOrderCreated:      fires once when a new order document is
- *                                created. Messages the customer (order
- *                                confirmed) and the admin (new order alert).
- *   - notifyOnOrderStatusChanged: fires when an existing order's `status`
- *                                field changes value. Messages the customer
- *                                with a status-specific update.
+ *                                created. Online orders are paid by bank
+ *                                transfer and wait for the team to approve
+ *                                the slip, so this only alerts the admin;
+ *                                admin-recorded orders may message the customer.
+ *   - notifyOnOrderStatusChanged: fires when an existing order changes. Messages
+ *                                the customer when their payment is approved,
+ *                                and on each later `status` change.
  *
  * Requires the Blaze (pay-as-you-go) plan — Cloud Functions cannot run on
  * the free Spark plan.
@@ -25,13 +27,11 @@
  */
 
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const twilio = require('twilio');
-const Stripe = require('stripe');
 
 admin.initializeApp();
 setGlobalOptions({ region: 'us-central1' });
@@ -40,7 +40,6 @@ const TWILIO_ACCOUNT_SID = defineSecret('TWILIO_ACCOUNT_SID');
 const TWILIO_AUTH_TOKEN = defineSecret('TWILIO_AUTH_TOKEN');
 const TWILIO_WHATSAPP_FROM = defineSecret('TWILIO_WHATSAPP_FROM');
 const ADMIN_WHATSAPP_TO = defineSecret('ADMIN_WHATSAPP_TO');
-const STRIPE_SECRET_KEY = defineSecret('STRIPE_SECRET_KEY');
 
 const SECRETS = [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM, ADMIN_WHATSAPP_TO];
 
@@ -89,22 +88,39 @@ function formatTotal(order) {
     return amount.toFixed(2);
 }
 
+// Must match PAYMENT_STATUS in src/utils/payments.js.
+const AWAITING_APPROVAL = 'Awaiting approval';
+const REJECTED = 'Rejected';
+
+const customerConfirmation = (order, id) =>
+    `Hi ${order.firstName || 'there'}, thanks for your order! Order #${id} is confirmed - total $${formatTotal(order)}. We'll message you again once it ships.`;
+
 exports.notifyOnOrderCreated = onDocumentCreated(
     { document: 'orders/{orderId}', secrets: SECRETS },
     async (event) => {
         const order = event.data?.data();
         if (!order) return;
         const id = shortId(event.params.orderId);
-        const total = formatTotal(order);
+        const name = [order.firstName, order.lastName].filter(Boolean).join(' ') || 'a customer';
 
-        await sendWhatsApp(
-            order.phone,
-            `Hi ${order.firstName || 'there'}, thanks for your order! Order #${id} is confirmed - total $${total}. We'll message you again once it ships.`
-        );
+        // Online orders wait for the team to verify the bank-transfer slip; the
+        // customer hears from us once it's approved (see notifyOnOrderStatusChanged).
+        if (order.paymentStatus === AWAITING_APPROVAL) {
+            await sendWhatsApp(
+                ADMIN_WHATSAPP_TO.value(),
+                `New order #${id} from ${name} - $${formatTotal(order)}. Payment slip uploaded; approve or reject it in the admin panel.`
+            );
+            return;
+        }
 
-        await sendWhatsApp(
+        // Orders recorded by the team in admin (in-store sales, phone orders) only
+        // message the customer when the team ticked "Send WhatsApp updates", and
+        // never alert the admin about a sale they recorded themselves.
+        if (order.notifyCustomer !== false) await sendWhatsApp(order.phone, customerConfirmation(order, id));
+
+        if (order.source !== 'admin') await sendWhatsApp(
             ADMIN_WHATSAPP_TO.value(),
-            `New order #${id} from ${[order.firstName, order.lastName].filter(Boolean).join(' ') || 'a customer'} - $${total}.`
+            `New order #${id} from ${name} - $${formatTotal(order)}.`
         );
     }
 );
@@ -114,13 +130,25 @@ exports.notifyOnOrderStatusChanged = onDocumentUpdated(
     async (event) => {
         const before = event.data?.before?.data();
         const after = event.data?.after?.data();
-        if (!before || !after || before.status === after.status) return;
+        if (!before || !after) return;
+        if (after.notifyCustomer === false) return;
 
         const id = shortId(event.params.orderId);
+
+        // The team approved the bank transfer: this is the customer's confirmation.
+        if (before.paymentStatus === AWAITING_APPROVAL && after.paymentStatus === 'Paid') {
+            await sendWhatsApp(after.phone, customerConfirmation(after, id));
+            return;
+        }
+
+        if (before.status === after.status) return;
+
         const messages = {
             Shipped: `Your order #${id} has shipped!${after.trackingNumber ? ` Tracking number: ${after.trackingNumber}` : ''}`,
             Delivered: `Your order #${id} has been delivered. We hope you enjoy it!`,
-            Cancelled: `Your order #${id} has been cancelled.`,
+            Cancelled: after.paymentStatus === REJECTED
+                ? `We couldn't verify the bank transfer for order #${id}, so it hasn't been placed. Please contact us if you think this is a mistake.`
+                : `Your order #${id} has been cancelled.`,
             Refunded: `Your order #${id} has been refunded.`,
         };
         const body = messages[after.status] || `Your order #${id} status is now: ${after.status}.`;
@@ -128,53 +156,3 @@ exports.notifyOnOrderStatusChanged = onDocumentUpdated(
         await sendWhatsApp(after.phone, body);
     }
 );
-
-/**
- * Creates a Stripe PaymentIntent for the current cart, charged in USD (the
- * currency every product price is stored in — the site's currency switcher
- * is display-only). Called from Checkout.jsx right before the customer
- * confirms their card details.
- *
- * The total is always recomputed here from each product's real Firestore
- * price, never trusted from the client — a tampered client request can only
- * ever get charged the real price, never a lower one.
- *
- * Required secret: STRIPE_SECRET_KEY (test mode: starts with sk_test_).
- */
-exports.createPaymentIntent = onCall({ secrets: [STRIPE_SECRET_KEY] }, async (request) => {
-    const { items, shippingCost } = request.data || {};
-
-    if (!Array.isArray(items) || items.length === 0) {
-        throw new HttpsError('invalid-argument', 'Your cart is empty.');
-    }
-
-    const db = admin.firestore();
-    let total = 0;
-
-    for (const item of items) {
-        const snap = await db.collection('products').doc(String(item.id)).get();
-        if (!snap.exists) {
-            throw new HttpsError('failed-precondition', `An item in your cart is no longer available.`);
-        }
-        const price = Number(snap.data().price) || 0;
-        const quantity = Math.max(1, Math.min(50, Math.floor(Number(item.quantity)) || 1));
-        total += price * quantity;
-    }
-
-    total += Math.max(0, Number(shippingCost) || 0);
-    const amountCents = Math.round(total * 100);
-
-    if (amountCents < 50) {
-        // Stripe's own minimum charge amount (roughly $0.50 for USD).
-        throw new HttpsError('invalid-argument', 'Order total is too small to process.');
-    }
-
-    const stripe = Stripe(STRIPE_SECRET_KEY.value());
-    const paymentIntent = await stripe.paymentIntents.create({
-        amount: amountCents,
-        currency: 'usd',
-        automatic_payment_methods: { enabled: true },
-    });
-
-    return { clientSecret: paymentIntent.client_secret, amount: total };
-});

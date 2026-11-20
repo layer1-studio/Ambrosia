@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Firebase Storage rules. Deploy with: firebase deploy --only storage
+// Deploying replaces whatever rules are currently set in the Firebase console.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Product photos uploaded from the admin Products page: public to view.
+    match /products/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Bank-transfer payment slips uploaded at checkout (customers aren't signed in).
+    // Anyone may upload a new image/PDF under 5 MB (see src/utils/payments.js);
+    // only admins can view them, and nobody can overwrite or delete one.
+    match /paymentSlips/{orderId}/{fileName} {
+      allow create: if request.resource.size < 5 * 1024 * 1024
+                    && (request.resource.contentType.matches('image/.*')
+                        || request.resource.contentType == 'application/pdf');
+      allow read: if isAdmin();
+    }
+  }
+}

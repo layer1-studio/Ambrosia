@@ -3,13 +3,49 @@ import { collection, getDocs, limit, query } from 'firebase/firestore';
 import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
 import Reveal from './Reveal';
+import SizePicker from './SizePicker';
+import { sortProducts, getSizes } from '../utils/products';
 import './Products.css';
 import { Image as ImageIcon } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
-const Products = () => {
+const ProductCard = ({ product }) => {
     const { addToCart } = useCart();
     const { formatPrice } = useCurrency();
+    const sizes = getSizes(product);
+    const [size, setSize] = useState(() => sizes.find(s => s.stock > 0) || sizes[0] || null);
+
+    const soldOut = sizes.length ? !size || size.stock <= 0 : Number(product.stock) <= 0;
+
+    return (
+        <div className="product-card">
+            <div className="product-image-wrapper">
+                {product.image ? (
+                    <img src={product.image} alt={product.name} className="product-image" />
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-900 text-gray-700">
+                        <ImageIcon size={48} />
+                    </div>
+                )}
+            </div>
+            <div className="product-info">
+                <h3 className="product-name">{product.name}</h3>
+                <p className="product-desc line-clamp-2">{product.description || product.category || "Premium Cinnamon Product"}</p>
+                <SizePicker sizes={sizes} selected={size?.label} onSelect={setSize} className="product-size-picker" />
+                <span className="product-price">{formatPrice(size ? size.price : product.price)}</span>
+                <button
+                    onClick={() => addToCart(product, size)}
+                    disabled={soldOut}
+                    className={`product-btn uppercase ${soldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                    {soldOut ? 'Out of Stock' : 'Add to Cart'}
+                </button>
+                            </div>
+        </div>
+    );
+};
+
+const Products = () => {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -34,7 +70,7 @@ const Products = () => {
                 });
                 // Filter out products without names or prices if any
                 const validProducts = productsData.filter(p => p.name && p.price);
-                setProducts(validProducts);
+                setProducts(sortProducts(validProducts));
             } catch (error) {
                 console.error("Error fetching home products:", error);
             } finally {
@@ -57,29 +93,7 @@ const Products = () => {
 
                 <Reveal as="div" className="products-grid" stagger delay={100}>
                     {products.map((product) => (
-                        <div key={product.id} className="product-card">
-                            <div className="product-image-wrapper">
-                                {product.image ? (
-                                    <img src={product.image} alt={product.name} className="product-image" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-gray-900 text-gray-700">
-                                        <ImageIcon size={48} />
-                                    </div>
-                                )}
-                            </div>
-                            <div className="product-info">
-                                <h3 className="product-name">{product.name}</h3>
-                                <p className="product-desc line-clamp-2">{product.description || product.category || "Premium Cinnamon Product"}</p>
-                                <span className="product-price">{formatPrice(product.price)}</span>
-                                <button
-                                    onClick={() => addToCart(product)}
-                                    disabled={Number(product.stock) === 0}
-                                    className={`product-btn uppercase ${Number(product.stock) === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                >
-                                    {Number(product.stock) === 0 ? 'Out of Stock' : 'Add to Cart'}
-                                </button>
-                            </div>
-                        </div>
+                        <ProductCard key={product.id} product={product} />
                     ))}
                 </Reveal>
             </div>

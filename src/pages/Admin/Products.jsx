@@ -4,6 +4,7 @@ import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from 'fireb
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Plus, X, Search, AlertTriangle, Image as ImageIcon, Check, MoreVertical } from 'lucide-react';
 import { useCurrency } from '../../context/CurrencyContext';
+import { sortProducts, getSizes, fromPrice, totalStock } from '../../utils/products';
 import './Admin.css';
 
 const IMAGE_MAP = {
@@ -37,7 +38,8 @@ const Products = () => {
         imageType: 'divine',
         stock: '0',
         reorderPoint: '10',
-        featured: false
+        featured: false,
+        sizes: []
     });
 
     const currentProduct = products.find(p => p.id === currentProductId) || null;
@@ -63,7 +65,9 @@ const Products = () => {
                 imageType: currentProduct.imageType || 'divine',
                 stock: currentProduct.stock || '0',
                 reorderPoint: currentProduct.reorderPoint || '10',
-                featured: currentProduct.featured || false
+                featured: currentProduct.featured || false,
+                // Includes the starting sizes for products that haven't saved any yet.
+                sizes: getSizes(currentProduct).map(s => ({ label: s.label, price: String(s.price), stock: String(s.stock) }))
             });
         }
     }, [currentProductId, currentProduct]);
@@ -87,11 +91,22 @@ const Products = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const sizes = formData.sizes
+            .map(s => ({ label: s.label.trim(), price: Number(s.price) || 0, stock: Number(s.stock) || 0 }))
+            .filter(s => s.label);
+        const labels = sizes.map(s => s.label.toLowerCase());
+        if (new Set(labels).size !== labels.length) {
+            alert('Each pack size needs a different name.');
+            return;
+        }
         const payload = {
             ...formData,
-            price: Number(formData.price),
+            sizes,
+            // With pack sizes, the product's own price/stock are derived from them:
+            // the lowest size price ("from" price) and the total stock across sizes.
+            price: sizes.length ? Math.min(...sizes.map(s => s.price)) : Number(formData.price),
             cost: Number(formData.cost),
-            stock: Number(formData.stock),
+            stock: sizes.length ? sizes.reduce((n, s) => n + s.stock, 0) : Number(formData.stock),
             reorderPoint: Number(formData.reorderPoint)
         };
         try {
@@ -116,21 +131,28 @@ const Products = () => {
         }
     };
 
+    const retailValue = (p) => {
+        const sizes = getSizes(p);
+        return sizes.length
+            ? sizes.reduce((sum, s) => sum + s.price * s.stock, 0)
+            : (Number(p.price) || 0) * (Number(p.stock) || 0);
+    };
+
     const stats = {
-        totalCost: products.reduce((sum, i) => sum + ((Number(i.cost) || 0) * (Number(i.stock) || 0)), 0),
-        retailVal: products.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.stock) || 0)), 0),
-        lowStock: products.filter(i => (Number(i.stock) || 0) <= (Number(i.reorderPoint) || 10)).length
+        totalCost: products.reduce((sum, i) => sum + ((Number(i.cost) || 0) * totalStock(i)), 0),
+        retailVal: products.reduce((sum, i) => sum + retailValue(i), 0),
+        lowStock: products.filter(i => totalStock(i) <= (Number(i.reorderPoint) || 10)).length
     };
 
     const getStockInfo = (item) => {
-        const stock = Number(item.stock) || 0;
+        const stock = totalStock(item);
         const point = Number(item.reorderPoint) || 10;
         if (stock === 0) return { label: "Out", cls: 'danger' };
         if (stock <= point) return { label: "Low", cls: 'warning' };
         return { label: "In stock", cls: 'success' };
     };
 
-    const filteredProducts = products.filter(p => {
+    const filteredProducts = sortProducts(products).filter(p => {
         const matchesSearch = p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
@@ -139,7 +161,7 @@ const Products = () => {
 
     const openNew = () => {
         setCurrentProductId(null);
-        setFormData({ sku: '', name: '', price: '', cost: '', category: 'Skin Care', description: '', image: null, imageType: 'divine', stock: '0', reorderPoint: '10', featured: false });
+        setFormData({ sku: '', name: '', price: '', cost: '', category: 'Skin Care', description: '', image: null, imageType: 'divine', stock: '0', reorderPoint: '10', featured: false, sizes: [] });
         setIsModalOpen(true);
     };
 
@@ -235,13 +257,20 @@ const Products = () => {
                                                     </div>
                                                 )}
                                             </div>
-                                            <span className="font-medium text-[#f2efe9]">{product.name}</span>
+                                            <div className="min-w-0">
+                                                <span className="font-medium text-[#f2efe9]">{product.name}</span>
+                                                {getSizes(product).length > 0 && (
+                                                    <p className="m-0 mt-0.5 text-[10px] text-[#8a857e] font-mono">
+                                                        {getSizes(product).map(s => `${s.label} · ${s.stock}`).join('   ')}
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
                                     </td>
                                     <td className="font-mono text-[11px] text-[#8a857e]">{product.sku || '—'}</td>
                                     <td className="text-[#c9c4bb]">{product.category}</td>
-                                    <td className="text-right font-mono">{formatPrice(product.price)}</td>
-                                    <td className="text-right font-mono">{Number(product.stock) || 0}</td>
+                                    <td className="text-right font-mono">{getSizes(product).length > 1 ? 'from ' : ''}{formatPrice(fromPrice(product))}</td>
+                                    <td className="text-right font-mono">{totalStock(product)}</td>
                                     <td><span className={`status-pill ${stockInfo.cls}`}>{stockInfo.label}</span></td>
                                     <td className="text-right">
                                         <button
@@ -296,20 +325,67 @@ const Products = () => {
                             </section>
 
                             <section className="space-y-4">
-                                <h3 className="text-label border-b border-[#1c1a17] pb-2">Pricing & stock</h3>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <label className="text-[11px] text-[#8a857e] font-bold uppercase">Price</label>
-                                        <input type="number" step="0.01" value={formData.price} onChange={e => setFormData({ ...formData, price: e.target.value })} className="admin-input font-mono" required />
+                                <div className="flex items-center justify-between border-b border-[#1c1a17] pb-2">
+                                    <h3 className="text-label m-0">Pack sizes</h3>
+                                    <button
+                                        type="button"
+                                        onClick={() => setFormData({ ...formData, sizes: [...formData.sizes, { label: '', price: '', stock: '0' }] })}
+                                        className="flex items-center gap-1 text-[11px] font-bold uppercase text-gold hover:text-white transition-colors"
+                                    >
+                                        <Plus size={12} /> Add size
+                                    </button>
+                                </div>
+                                {formData.sizes.length === 0 ? (
+                                    <p className="m-0 text-[11px] text-[#615c54]">No pack sizes — sold as a single item at the price and stock below.</p>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <div className="grid grid-cols-[1fr_1fr_1fr_32px] gap-2 text-[10px] text-[#615c54] font-bold uppercase">
+                                            <span>Size</span><span>Price</span><span>Stock</span><span></span>
+                                        </div>
+                                        {formData.sizes.map((size, idx) => {
+                                            const setField = (field, value) => setFormData({
+                                                ...formData,
+                                                sizes: formData.sizes.map((s, i) => (i === idx ? { ...s, [field]: value } : s))
+                                            });
+                                            return (
+                                                <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_32px] gap-2 items-center">
+                                                    <input type="text" value={size.label} onChange={e => setField('label', e.target.value)} className="admin-input font-mono" placeholder="50g" required />
+                                                    <input type="number" step="0.01" min="0" value={size.price} onChange={e => setField('price', e.target.value)} className="admin-input font-mono" required />
+                                                    <input type="number" min="0" value={size.stock} onChange={e => setField('stock', e.target.value)} className="admin-input font-mono" required />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setFormData({ ...formData, sizes: formData.sizes.filter((_, i) => i !== idx) })}
+                                                        className="w-8 h-8 border border-[#1c1a17] text-[#8a857e] hover:text-red-500 hover:border-red-500/40 transition-colors flex items-center justify-center"
+                                                        aria-label={`Remove size ${size.label || idx + 1}`}
+                                                    >
+                                                        <X size={14} />
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
+                                )}
+                            </section>
+
+                            <section className="space-y-4">
+                                <h3 className="text-label border-b border-[#1c1a17] pb-2">{formData.sizes.length ? 'Cost & reorder' : 'Pricing & stock'}</h3>
+                                <div className="grid grid-cols-2 gap-4">
+                                    {formData.sizes.length === 0 && (
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] text-[#8a857e] font-bold uppercase">Price</label>
+                                            <input type="number" step="0.01" value={formData.price} onChange={e => setFormData({ ...formData, price: e.target.value })} className="admin-input font-mono" required />
+                                        </div>
+                                    )}
                                     <div className="space-y-1.5">
                                         <label className="text-[11px] text-[#8a857e] font-bold uppercase">Cost</label>
                                         <input type="number" step="0.01" value={formData.cost} onChange={e => setFormData({ ...formData, cost: e.target.value })} className="admin-input font-mono" required />
                                     </div>
-                                    <div className="space-y-1.5">
-                                        <label className="text-[11px] text-[#8a857e] font-bold uppercase">Stock</label>
-                                        <input type="number" value={formData.stock} onChange={e => setFormData({ ...formData, stock: e.target.value })} className="admin-input font-mono" required />
-                                    </div>
+                                    {formData.sizes.length === 0 && (
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] text-[#8a857e] font-bold uppercase">Stock</label>
+                                            <input type="number" value={formData.stock} onChange={e => setFormData({ ...formData, stock: e.target.value })} className="admin-input font-mono" required />
+                                        </div>
+                                    )}
                                     <div className="space-y-1.5">
                                         <label className="text-[11px] text-[#8a857e] font-bold uppercase">Reorder at</label>
                                         <input type="number" value={formData.reorderPoint} onChange={e => setFormData({ ...formData, reorderPoint: e.target.value })} className="admin-input font-mono" required />

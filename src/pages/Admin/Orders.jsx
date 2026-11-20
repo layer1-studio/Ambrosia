@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useCurrency } from '../../context/CurrencyContext';
-import { db } from '../../firebase';
-import { collection, onSnapshot, updateDoc, doc } from 'firebase/firestore';
-import { Search, X, Trash2 } from 'lucide-react';
-import { sendStatusEmail } from '../../utils/email';
+import { db, storage } from '../../firebase';
+import { collection, onSnapshot, updateDoc, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { ref, getDownloadURL } from 'firebase/storage';
+import { Link } from 'react-router-dom';
+import { Search, X, Trash2, Gift, Check, Store, Plus, FileText, ExternalLink, ShieldCheck, Ban } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { sendStatusEmail, sendOrderConfirmationEmail, sendPaymentRejectedEmail, sendLowStockAlert } from '../../utils/email';
+import { reserveStock } from '../../utils/orders';
+import { PAYMENT_STATUS, isCapturedOrder } from '../../utils/payments';
 import './Admin.css';
 
 const Orders = () => {
@@ -16,6 +21,19 @@ const Orders = () => {
     const selectedOrder = orders.find(o => o.id === selectedOrderId) || null;
     const [trackingInput, setTrackingInput] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState({ show: false, id: null });
+    const [giftOnly, setGiftOnly] = useState(false);
+    const { currentUser } = useAuth();
+
+    // Bank-transfer review: online orders arrive 'Awaiting approval' with a payment
+    // slip; they only become real orders (stock taken, confirmation emailed) once
+    // approved here. `paymentView` switches the list to that queue or to rejections.
+    const [paymentView, setPaymentView] = useState(null); // null | 'awaiting' | 'rejected'
+    const [slipUrl, setSlipUrl] = useState(null);
+    const [reviewBusy, setReviewBusy] = useState(false);
+    const [rejecting, setRejecting] = useState(false);
+    const [rejectReason, setRejectReason] = useState('');
+
+    const hasGiftPack = (order) => !!order?.hasGiftPack || !!order?.cart?.some(item => item.isGiftPack);
 
     useEffect(() => {
         const unsubscribe = onSnapshot(collection(db, "orders"), (snapshot) => {
@@ -38,6 +56,77 @@ const Orders = () => {
         return () => unsubscribe();
     }, []);
 
+    const slipPathOfSelected = selectedOrder?.paymentSlip?.path || null;
+    useEffect(() => {
+        setSlipUrl(null);
+        setRejecting(false);
+        setRejectReason('');
+        if (!slipPathOfSelected) return;
+        let cancelled = false;
+        getDownloadURL(ref(storage, slipPathOfSelected))
+            .then(url => { if (!cancelled) setSlipUrl(url); })
+            .catch(err => console.error('Could not load payment slip:', err));
+        return () => { cancelled = true; };
+    }, [selectedOrderId, slipPathOfSelected]);
+
+    const handleApprovePayment = async () => {
+        if (!selectedOrder) return;
+        const order = selectedOrder;
+        const orderRef = doc(db, 'orders', order.id);
+        setReviewBusy(true);
+        try {
+            let lowStockAlerts = [];
+            await runTransaction(db, async (transaction) => {
+                const snap = await transaction.get(orderRef);
+                if (!snap.exists() || snap.data().paymentStatus !== PAYMENT_STATUS.AWAITING) {
+                    throw new Error('This payment has already been reviewed.');
+                }
+                // Assigned (not appended) since Firestore may retry the transaction.
+                lowStockAlerts = await reserveStock(transaction, db, snap.data().cart || []);
+                transaction.update(orderRef, {
+                    paymentStatus: PAYMENT_STATUS.PAID,
+                    paymentReviewedAt: serverTimestamp(),
+                    paymentReviewedBy: currentUser?.email || ''
+                });
+            });
+            await sendOrderConfirmationEmail(order);
+            await sendLowStockAlert(lowStockAlerts);
+            setPaymentView(null);
+        } catch (error) {
+            console.error('Approval failed:', error);
+            if (error.missingItems?.length) {
+                alert(`Can't approve: these items are no longer in the catalogue — ${error.missingItems.map(i => i.name).join(', ')}. Reject the payment or restore the products first.`);
+            } else {
+                alert('Approval failed: ' + error.message);
+            }
+        } finally {
+            setReviewBusy(false);
+        }
+    };
+
+    const handleRejectPayment = async () => {
+        if (!selectedOrder) return;
+        const order = selectedOrder;
+        const reason = rejectReason.trim();
+        setReviewBusy(true);
+        try {
+            await updateDoc(doc(db, 'orders', order.id), {
+                paymentStatus: PAYMENT_STATUS.REJECTED,
+                status: 'Cancelled',
+                rejectionReason: reason,
+                paymentReviewedAt: serverTimestamp(),
+                paymentReviewedBy: currentUser?.email || ''
+            });
+            await sendPaymentRejectedEmail(order, reason);
+            setRejecting(false);
+            setRejectReason('');
+        } catch (error) {
+            alert('Rejection failed: ' + error.message);
+        } finally {
+            setReviewBusy(false);
+        }
+    };
+
     // Helper to format price based on order's original currency or fallback to admin's current
     const formatOrderPrice = (amount, order) => {
         if (order?.originalCurrency && order?.exchangeRate) {
@@ -55,6 +144,19 @@ const Orders = () => {
             if (order && ['Delivered', 'Cancelled', 'Refunded', 'Shipped'].includes(newStatus)) {
                 await sendStatusEmail(order, newStatus);
             }
+        } catch (error) {
+            alert("Update failed: " + error.message);
+        }
+    };
+
+    const handleTogglePacked = async () => {
+        if (!selectedOrder) return;
+        const packed = !selectedOrder.giftPacked;
+        try {
+            await updateDoc(doc(db, "orders", selectedOrder.id), {
+                giftPacked: packed,
+                giftPackedAt: packed ? new Date().toISOString() : null
+            });
         } catch (error) {
             alert("Update failed: " + error.message);
         }
@@ -134,7 +236,11 @@ const Orders = () => {
                         <tbody>
                             ${selectedOrder.cart?.map(item => `
                                 <tr>
-                                    <td><strong>${item.name}</strong></td>
+                                    <td><strong>${item.name}</strong>${item.isGiftPack ? `
+                                        <ul style="margin: 6px 0 0; padding-left: 18px; color: #555; font-size: 13px;">
+                                            ${(item.contents || []).map(c => `<li>${c.quantity} × ${c.name}${c.size ? ` (${c.size})` : ''}</li>`).join('')}
+                                        </ul>
+                                        ${item.giftMessage ? `<p style="margin: 6px 0 0; font-style: italic; color: #5b0e22; font-size: 13px;">Gift message: “${item.giftMessage}”</p>` : ''}` : ''}</td>
                                     <td style="text-align: center;">${item.quantity || 1}</td>
                                     <td style="text-align: right;">${formatOrderPrice(item.price, selectedOrder)}</td>
                                     <td style="text-align: right;">${formatOrderPrice(item.price * (item.quantity || 1), selectedOrder)}</td>
@@ -172,9 +278,18 @@ const Orders = () => {
         return 'default';
     };
 
-    const filteredOrders = orders.filter(o => {
-        const matchesFilter = filter === 'All' || o.fulfillmentStatus === filter;
+    const awaitingOrders = orders.filter(o => o.paymentStatus === PAYMENT_STATUS.AWAITING);
+    const rejectedOrders = orders.filter(o => o.paymentStatus === PAYMENT_STATUS.REJECTED);
+    const capturedOrders = orders.filter(isCapturedOrder);
+
+    const listOrders = paymentView === 'awaiting' ? awaitingOrders
+        : paymentView === 'rejected' ? rejectedOrders
+            : capturedOrders;
+
+    const filteredOrders = listOrders.filter(o => {
+        const matchesFilter = paymentView || filter === 'All' || o.fulfillmentStatus === filter;
         if (!matchesFilter) return false;
+        if (giftOnly && !hasGiftPack(o)) return false;
         if (!searchTerm.trim()) return true;
         const term = searchTerm.toLowerCase().trim();
         const searchable = [
@@ -187,8 +302,10 @@ const Orders = () => {
     });
 
     const statusTabs = ['All', 'New', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Reviews', 'Cancelled'];
-    const counts = { All: orders.length };
-    statusTabs.slice(1).forEach(s => { counts[s] = orders.filter(o => o.fulfillmentStatus === s).length; });
+    const counts = { All: capturedOrders.length };
+    statusTabs.slice(1).forEach(s => { counts[s] = capturedOrders.filter(o => o.fulfillmentStatus === s).length; });
+    // Gift packs still waiting to be packed (ignoring cancelled/refunded ones).
+    const giftToPack = capturedOrders.filter(o => hasGiftPack(o) && !o.giftPacked && !['Cancelled', 'Refunded'].includes(o.fulfillmentStatus)).length;
 
     const steps = ['New', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Reviews'];
     const statusToStep = { New: 0, Pending: 1, Processing: 2, Shipped: 3, Delivered: 4, Reviews: 5 };
@@ -199,13 +316,47 @@ const Orders = () => {
             {/* Status tabs + search */}
             <div className="border-b-2 border-[#1c1a17] px-7 h-12 flex items-center justify-between gap-4">
                 <div className="flex items-center min-w-0 overflow-x-auto no-scrollbar">
+                    <button
+                        type="button"
+                        onClick={() => { setPaymentView('awaiting'); setSelectedOrderId(null); }}
+                        className={`admin-pill ${paymentView === 'awaiting' ? 'active' : ''}`}
+                        title="Bank transfers waiting for you to approve or reject"
+                        style={awaitingOrders.length > 0 && paymentView !== 'awaiting' ? { color: '#f5b942' } : undefined}
+                    >
+                        <ShieldCheck size={12} className="inline -mt-0.5 mr-1" />
+                        Payment approval
+                        <span className="pill-count">{awaitingOrders.length}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => { setPaymentView('rejected'); setSelectedOrderId(null); }}
+                        className={`admin-pill ${paymentView === 'rejected' ? 'active' : ''}`}
+                    >
+                        Rejected
+                        <span className="pill-count">{rejectedOrders.length}</span>
+                    </button>
+                    <span className="w-px h-5 bg-[#1c1a17] mx-2 shrink-0" />
                     {statusTabs.map(t => (
-                        <button key={t} type="button" onClick={() => setFilter(t)} className={`admin-pill ${filter === t ? 'active' : ''}`}>
+                        <button key={t} type="button" onClick={() => { setFilter(t); setPaymentView(null); }} className={`admin-pill ${!paymentView && filter === t ? 'active' : ''}`}>
                             {t}
                             <span className="pill-count">{counts[t]}</span>
                         </button>
                     ))}
+                    <button
+                        type="button"
+                        onClick={() => setGiftOnly(g => !g)}
+                        className={`admin-pill ${giftOnly ? 'active' : ''}`}
+                        title="Show only orders with a custom gift pack"
+                    >
+                        <Gift size={12} className="inline -mt-0.5 mr-1" />
+                        Gift packs
+                        <span className="pill-count">{giftToPack} to pack</span>
+                    </button>
                 </div>
+                <Link to="/secured-web-ambrosia/admin/orders/new" className="btn-premium btn-premium-gold shrink-0">
+                    <Plus size={14} />
+                    New order
+                </Link>
                 <div className="hidden md:flex items-center gap-2 h-[34px] px-3 border border-[#1c1a17] bg-[#0a0a0a] w-56 shrink-0">
                     <Search size={13} className="text-[#615c54] shrink-0" />
                     <input
@@ -256,12 +407,27 @@ const Orders = () => {
                                         className="cursor-pointer"
                                         style={{ background: order.id === selectedOrderId ? 'rgba(217, 214, 186,.06)' : 'transparent' }}
                                     >
-                                        <td className="font-mono text-[11.5px] text-gold">ORD-{order.id.slice(0, 5).toUpperCase()}</td>
+                                        <td className="font-mono text-[11.5px] text-gold">
+                                            ORD-{order.id.slice(0, 5).toUpperCase()}
+                                            {order.source === 'admin' && (
+                                                <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] font-sans border border-[#3a352d] text-[#c9c4bb]" title={order.storeLocation || order.channel}>
+                                                    <Store size={10} /> {order.channel || 'Admin'}
+                                                </span>
+                                            )}
+                                            {hasGiftPack(order) && (
+                                                <span
+                                                    className={`ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] font-sans border ${order.giftPacked ? 'border-[#1c1a17] text-[#615c54]' : 'border-gold/50 text-gold'}`}
+                                                    title={order.giftPacked ? 'Gift pack packed' : 'Gift pack needs packing'}
+                                                >
+                                                    <Gift size={10} /> {order.giftPacked ? 'Packed' : 'Gift pack'}
+                                                </span>
+                                            )}
+                                        </td>
                                         <td>{order.firstName} {order.lastName}</td>
                                         <td className="text-[#8a857e]">{order.dateFormatted}</td>
                                         <td>
-                                            <span className={`status-pill ${order.paymentStatus === 'Paid' ? 'new-status' : 'danger'}`}>
-                                                {order.paymentStatus}
+                                            <span className={`status-pill ${order.paymentStatus === 'Paid' ? 'new-status' : order.paymentStatus === PAYMENT_STATUS.AWAITING ? 'warning' : 'danger'}`}>
+                                                {order.paymentStatus}{order.paymentMethod && order.paymentMethod !== 'Unpaid' ? ` · ${order.paymentMethod}` : ''}
                                             </span>
                                         </td>
                                         <td>
@@ -290,6 +456,81 @@ const Orders = () => {
                         </div>
 
                         <div className="flex-1 overflow-y-auto">
+                            {selectedOrder.paymentSlip && (
+                                <div className="px-6 py-5 border-b border-[#141311]">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-gold">Bank transfer</span>
+                                        <span className={`status-pill ${selectedOrder.paymentStatus === PAYMENT_STATUS.PAID ? 'success' : selectedOrder.paymentStatus === PAYMENT_STATUS.REJECTED ? 'danger' : 'warning'}`}>
+                                            {selectedOrder.paymentStatus}
+                                        </span>
+                                    </div>
+                                    <div className="mt-3 flex flex-col gap-1.5">
+                                        <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Expected amount</span><span className="font-mono text-[12px] text-gold">{formatOrderPrice(selectedOrder.total, selectedOrder)}{selectedOrder.originalCurrency && selectedOrder.originalCurrency !== 'USD' ? ` (USD ${Number(selectedOrder.total).toFixed(2)})` : ''}</span></div>
+                                        {selectedOrder.paymentReference && (
+                                            <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Reference</span><span className="font-mono text-[11px] text-[#c9c4bb]">{selectedOrder.paymentReference}</span></div>
+                                        )}
+                                        {selectedOrder.paymentReviewedBy && (
+                                            <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Reviewed by</span><span className="text-[11px] text-[#c9c4bb] truncate">{selectedOrder.paymentReviewedBy}</span></div>
+                                        )}
+                                        {selectedOrder.rejectionReason && (
+                                            <p className="m-0 mt-1 text-[11px] text-red-400">Reason: {selectedOrder.rejectionReason}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="mt-3.5 border border-[#1c1a17] bg-[#050505]">
+                                        {!slipUrl ? (
+                                            <p className="m-0 p-4 text-[11px] text-[#615c54]">Loading slip…</p>
+                                        ) : selectedOrder.paymentSlip.contentType?.startsWith('image/') ? (
+                                            <a href={slipUrl} target="_blank" rel="noreferrer" title="Open full size">
+                                                <img src={slipUrl} alt="Payment slip" className="w-full max-h-[320px] object-contain" />
+                                            </a>
+                                        ) : (
+                                            <a href={slipUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-4 text-xs text-[#f2efe9] hover:text-gold">
+                                                <FileText size={16} /> {selectedOrder.paymentSlip.name}
+                                            </a>
+                                        )}
+                                    </div>
+                                    {slipUrl && (
+                                        <a href={slipUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.12em] text-[#8a857e] hover:text-gold">
+                                            <ExternalLink size={11} /> Open slip
+                                        </a>
+                                    )}
+
+                                    {selectedOrder.paymentStatus === PAYMENT_STATUS.AWAITING && (
+                                        rejecting ? (
+                                            <div className="mt-3.5 space-y-2">
+                                                <textarea
+                                                    value={rejectReason}
+                                                    onChange={e => setRejectReason(e.target.value)}
+                                                    placeholder="Reason (sent to the customer), e.g. amount doesn't match"
+                                                    className="w-full min-h-[70px] p-2.5 bg-[#050505] border border-[#1c1a17] text-[#f2efe9] text-xs outline-none focus:border-red-500/50 resize-none"
+                                                />
+                                                <div className="flex gap-2">
+                                                    <button type="button" onClick={() => setRejecting(false)} disabled={reviewBusy} className="flex-1 h-[34px] border border-[#3a352d] text-[#8a857e] text-[10px] font-bold uppercase tracking-[0.14em] hover:text-white">Back</button>
+                                                    <button type="button" onClick={handleRejectPayment} disabled={reviewBusy} className="flex-1 h-[34px] bg-red-600 text-white text-[10px] font-bold uppercase tracking-[0.14em] disabled:opacity-40">
+                                                        {reviewBusy ? 'Rejecting…' : 'Confirm reject'}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="mt-3.5 flex gap-2">
+                                                <button type="button" onClick={() => setRejecting(true)} disabled={reviewBusy} className="flex-1 h-[34px] flex items-center justify-center gap-1.5 border border-red-500/40 text-red-400 text-[10px] font-bold uppercase tracking-[0.14em] hover:bg-red-500/10 disabled:opacity-40">
+                                                    <Ban size={13} /> Reject
+                                                </button>
+                                                <button type="button" onClick={handleApprovePayment} disabled={reviewBusy || !slipUrl} className="flex-1 h-[34px] flex items-center justify-center gap-1.5 bg-gold text-black text-[10px] font-bold uppercase tracking-[0.14em] hover:bg-[#c2bfa0] disabled:opacity-40">
+                                                    <Check size={13} /> {reviewBusy ? 'Approving…' : 'Approve'}
+                                                </button>
+                                            </div>
+                                        )
+                                    )}
+                                    {selectedOrder.paymentStatus === PAYMENT_STATUS.AWAITING && !rejecting && (
+                                        <p className="m-0 mt-2 text-[10px] text-[#615c54]">Approving takes the items out of stock and emails the customer their order confirmation.</p>
+                                    )}
+                                </div>
+                            )}
+
+                            {isCapturedOrder(selectedOrder) && (
+                            <>
                             <div className="px-6 py-5 border-b border-[#141311]">
                                 <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#615c54]">Progress</span>
                                 <div className="admin-order-steps mt-3.5">
@@ -302,6 +543,9 @@ const Orders = () => {
                                 </div>
                             </div>
 
+                            </>
+                            )}
+
                             <div className="px-6 py-5 border-b border-[#141311]">
                                 <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#615c54]">Customer</span>
                                 <p className="m-0 mt-3 text-sm font-semibold text-[#f2efe9]">{selectedOrder.firstName} {selectedOrder.lastName}</p>
@@ -311,6 +555,26 @@ const Orders = () => {
                                     <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54] shrink-0">Ship to</span><span className="text-[11px] text-[#c9c4bb] text-right">{[selectedOrder.address, selectedOrder.city, selectedOrder.state, selectedOrder.zip, selectedOrder.country].filter(Boolean).join(', ')}</span></div>
                                 </div>
                             </div>
+
+                            {selectedOrder.source === 'admin' && (
+                                <div className="px-6 py-5 border-b border-[#141311]">
+                                    <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#615c54]">Sale</span>
+                                    <div className="mt-3 flex flex-col gap-1.5">
+                                        <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Sold via</span><span className="text-[11px] text-[#c9c4bb]">{selectedOrder.channel}{selectedOrder.storeLocation ? ` · ${selectedOrder.storeLocation}` : ''}</span></div>
+                                        <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Payment</span><span className="text-[11px] text-[#c9c4bb]">{selectedOrder.paymentMethod || selectedOrder.paymentStatus}</span></div>
+                                        <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Fulfilment</span><span className="text-[11px] text-[#c9c4bb]">{selectedOrder.handedOver ? 'Handed over in store' : 'To deliver'}</span></div>
+                                        {Number(selectedOrder.discount) > 0 && (
+                                            <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Discount</span><span className="font-mono text-[11px] text-[#c9c4bb]">−{formatOrderPrice(Number(selectedOrder.discount), selectedOrder)}</span></div>
+                                        )}
+                                        {selectedOrder.createdBy && (
+                                            <div className="flex justify-between gap-3"><span className="text-[11px] text-[#615c54]">Recorded by</span><span className="text-[11px] text-[#c9c4bb] truncate">{selectedOrder.createdBy}</span></div>
+                                        )}
+                                        {selectedOrder.notes && (
+                                            <p className="m-0 mt-1.5 text-[11px] text-[#c9c4bb] whitespace-pre-wrap">{selectedOrder.notes}</p>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
 
                             <div className="px-6 py-5 border-b border-[#141311]">
                                 <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#615c54]">Items</span>
@@ -323,6 +587,11 @@ const Orders = () => {
                                             <div className="flex-1 min-w-0">
                                                 <p className="m-0 text-xs text-[#f2efe9] truncate">{item.name}</p>
                                                 <p className="m-0 mt-0.5 font-mono text-[10px] text-[#615c54]">× {item.quantity || 1}</p>
+                                                {item.isGiftPack && (
+                                                    <p className="m-0 mt-0.5 text-[10px] text-[#8a857e] truncate">
+                                                        {(item.contents || []).map(c => `${c.quantity}× ${c.name}${c.size ? ` ${c.size}` : ''}`).join(', ')}
+                                                    </p>
+                                                )}
                                             </div>
                                             <span className="font-mono text-xs text-[#f2efe9]">{formatOrderPrice(item.price * (item.quantity || 1), selectedOrder)}</span>
                                         </div>
@@ -334,6 +603,48 @@ const Orders = () => {
                                 </div>
                             </div>
 
+                            {hasGiftPack(selectedOrder) && isCapturedOrder(selectedOrder) && (
+                                <div className="px-6 py-5 border-b border-[#141311]">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-gold flex items-center gap-1.5">
+                                            <Gift size={11} /> Gift pack — packing list
+                                        </span>
+                                        <span className={`status-pill ${selectedOrder.giftPacked ? 'success' : 'warning'}`}>
+                                            {selectedOrder.giftPacked ? 'Packed' : 'To pack'}
+                                        </span>
+                                    </div>
+                                    {selectedOrder.cart.filter(item => item.isGiftPack).map((pack, i) => (
+                                        <div key={i} className="mt-3.5 p-3.5 border border-[#1c1a17] bg-[#050505]">
+                                            <p className="m-0 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a857e]">
+                                                {pack.quantity > 1 ? `${pack.quantity} identical boxes, each with:` : 'Box contents:'}
+                                            </p>
+                                            <ul className="m-0 mt-2 p-0 list-none flex flex-col gap-1.5">
+                                                {(pack.contents || []).map((c, j) => (
+                                                    <li key={j} className="flex justify-between gap-3 text-xs text-[#f2efe9]">
+                                                        <span>{c.name}{c.size ? <span className="text-[#8a857e]"> · {c.size}</span> : null}</span>
+                                                        <span className="font-mono text-gold">× {c.quantity}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                            <div className="mt-3 pt-3 border-t border-[#1c1a17]">
+                                                <p className="m-0 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a857e]">Gift message</p>
+                                                <p className="m-0 mt-1.5 text-xs text-[#c9c4bb] italic whitespace-pre-wrap">
+                                                    {pack.giftMessage ? `“${pack.giftMessage}”` : 'No message'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        onClick={handleTogglePacked}
+                                        className={`mt-3.5 w-full h-[34px] flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] border transition-colors ${selectedOrder.giftPacked ? 'bg-transparent border-[#3a352d] text-[#8a857e] hover:text-white' : 'bg-gold border-gold text-black hover:bg-[#c2bfa0]'}`}
+                                    >
+                                        <Check size={13} /> {selectedOrder.giftPacked ? 'Mark as not packed' : 'Mark as packed'}
+                                    </button>
+                                </div>
+                            )}
+
+                            {isCapturedOrder(selectedOrder) && (
                             <div className="px-6 py-5">
                                 <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#615c54]">Set status</span>
                                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -364,6 +675,7 @@ const Orders = () => {
                                     Print invoice
                                 </button>
                             </div>
+                            )}
                         </div>
                     </aside>
                 )}

@@ -119,3 +119,24 @@
     transform: translateY(-5px);
     border-color: var(--color-primary);
 }
+/* Size chips on the light home-page cards */
+.product-size-picker {
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.product-size-picker .size-chip {
+    border-color: rgba(43, 10, 19, 0.2);
+    color: var(--color-ink-muted);
+}
+
+.product-size-picker .size-chip:hover:not(:disabled) {
+    border-color: var(--color-secondary);
+    color: var(--color-ink);
+}
+
+.product-size-picker .size-chip.active {
+    border-color: var(--color-secondary);
+    background: rgba(86, 10, 30, 0.08);
+    color: var(--color-secondary);
+}

@@ -5,28 +5,6 @@
     padding: 0;
 }
 
-/* Video Section */
-.about-video-container {
-    position: relative;
-    width: 100%;
-    height: 60vh;
-    overflow: hidden;
-    border-bottom: 1px solid rgba(217, 214, 186, 0.2);
-}
-
-.about-video-container video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 1;
-}
-
-.about-video-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 60%, #0a0a0a 100%);
-}
-
 /* Content Container */
 .about-content-section {
     padding: 6rem 1.5rem;
@@ -160,5 +138,65 @@
 
     .timeline-dot {
         left: 14px !important;
+    }
+}
+/* ---- Tale of Origin: story + portrait video side by side ---- */
+.origin-split-section {
+    /* `clip` (not hidden) so the sticky video frame still sticks while scrolling */
+    overflow: clip;
+}
+
+.origin-split {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+    align-items: start;
+}
+
+.origin-split .origin-story {
+    max-width: none;
+    text-align: left;
+}
+
+.origin-split .origin-story .origin-divider {
+    justify-content: flex-start;
+}
+
+.origin-video-frame {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border: 1px solid rgba(168, 123, 47, 0.45);
+    border-radius: 12px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
+    background: #0a0a0a;
+}
+
+.origin-video-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@media (min-width: 900px) {
+    .origin-split {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4rem;
+    }
+
+    /* As tall as the screen allows below the navbar; width follows the video's 9:16 shape */
+    .origin-video-frame {
+        position: sticky;
+        top: 110px;
+        height: calc(100vh - 150px);
+        max-height: 860px;
+        width: auto;
+        max-width: none;
+        margin: 0;
     }
 }

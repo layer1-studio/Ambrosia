@@ -40,30 +40,30 @@ const TrackOrder = () => {
     };
 
     return (
-        <div className="track-order-page py-32 min-h-[60vh]">
+        <div className="track-order-page page-cream py-32 min-h-[60vh]">
             <div className="container max-w-2xl mx-auto">
-                <h1 className="text-4xl font-heading text-gold text-center mb-8">Track Your Order</h1>
-                <p className="text-gray-400 text-center mb-12">Enter your Order ID and Email Address to retrieve status.</p>
+                <h1 className="text-4xl font-heading text-maroon text-center mb-8">Track Your Order</h1>
+                <p className="text-ink-muted text-center mb-12">Enter your Order ID and Email Address to retrieve status.</p>
 
-                <form onSubmit={handleTrack} className="bg-[#111] p-8 rounded-xl border border-white/10 mb-12">
+                <form onSubmit={handleTrack} className="bg-white p-8 rounded-xl border border-maroon/15 mb-12">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <div>
-                            <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2">Order ID</label>
+                            <label className="block text-xs uppercase tracking-widest text-ink-muted mb-2">Order ID</label>
                             <input
                                 type="text"
                                 required
-                                className="w-full bg-black/50 border border-white/10 rounded p-3 text-white focus:border-gold outline-none"
+                                className="w-full bg-white border border-maroon/15 rounded p-3 text-ink focus:border-maroon outline-none"
                                 placeholder="e.g. 5xJ8..."
                                 value={orderId}
                                 onChange={e => setOrderId(e.target.value)}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2">Email Address</label>
+                            <label className="block text-xs uppercase tracking-widest text-ink-muted mb-2">Email Address</label>
                             <input
                                 type="email"
                                 required
-                                className="w-full bg-black/50 border border-white/10 rounded p-3 text-white focus:border-gold outline-none"
+                                className="w-full bg-white border border-maroon/15 rounded p-3 text-ink focus:border-maroon outline-none"
                                 placeholder="name@example.com"
                                 value={email}
                                 onChange={e => setEmail(e.target.value)}
@@ -81,12 +81,12 @@ const TrackOrder = () => {
                 </form>
 
                 {order && (
-                    <div className="order-result bg-[#111] p-8 rounded-xl border border-gold/30 animate-fade-in relative overflow-hidden">
+                    <div className="order-result bg-white p-8 rounded-xl border border-maroon/20 animate-fade-in relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gold to-transparent"></div>
                         <div className="flex justify-between items-start mb-8">
                             <div>
-                                <h2 className="text-2xl text-white font-heading">Order Status</h2>
-                                <p className="text-gray-500 text-sm mt-1">Placed on {order.created_at?.toDate().toLocaleDateString()}</p>
+                                <h2 className="text-2xl text-ink font-heading">Order Status</h2>
+                                <p className="text-ink-muted text-sm mt-1">Placed on {order.created_at?.toDate().toLocaleDateString()}</p>
                             </div>
                             <div className="text-right">
                                 <span className={`inline-block px-4 py-2 rounded border text-xs uppercase font-bold tracking-widest ${order.status === 'Delivered' ? 'text-green-500 border-green-500/30 bg-green-500/10' :
@@ -98,25 +98,25 @@ const TrackOrder = () => {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-8 border-t border-white/10 pt-8">
+                        <div className="grid grid-cols-2 gap-8 border-t border-maroon/15 pt-8">
                             <div>
-                                <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-4">Destination</h3>
-                                <p className="text-white">{order.firstName} {order.lastName}</p>
-                                <p className="text-gray-400 text-sm">{order.address}</p>
-                                <p className="text-gray-400 text-sm">{[order.city, order.state, order.zip].filter(Boolean).join(', ')}</p>
-                                <p className="text-gray-400 text-sm">{order.country}</p>
+                                <h3 className="text-xs uppercase tracking-widest text-ink-muted mb-4">Destination</h3>
+                                <p className="text-ink">{order.firstName} {order.lastName}</p>
+                                <p className="text-ink-muted text-sm">{order.address}</p>
+                                <p className="text-ink-muted text-sm">{[order.city, order.state, order.zip].filter(Boolean).join(', ')}</p>
+                                <p className="text-ink-muted text-sm">{order.country}</p>
                             </div>
                             <div>
-                                <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-4">Selection ({order.items})</h3>
+                                <h3 className="text-xs uppercase tracking-widest text-ink-muted mb-4">Selection ({order.items})</h3>
                                 <ul className="space-y-2">
                                     {order.cart?.map((item, idx) => (
-                                        <li key={idx} className="text-sm text-gray-300 flex justify-between">
+                                        <li key={idx} className="text-sm text-ink-muted flex justify-between">
                                             <span>{item.quantity}x {item.name}</span>
-                                            <span className="text-gold">{formatPrice(item.price)}</span>
+                                            <span className="text-maroon">{formatPrice(item.price)}</span>
                                         </li>
                                     ))}
                                 </ul>
-                                <div className="mt-4 pt-4 border-t border-white/10 flex justify-between font-bold text-white">
+                                <div className="mt-4 pt-4 border-t border-maroon/15 flex justify-between font-bold text-ink">
                                     <span>Total</span>
                                     <span>{formatPrice(order.total)}</span>
                                 </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Home, ShoppingBag, Package, LogOut, Mail, Users, Settings, Search, Bell } from 'lucide-react';
+import { Home, ShoppingBag, Package, LogOut, Mail, Users, Settings, Search, Bell, PlusCircle } from 'lucide-react';
 import { auth } from '../../firebase';
 import { signOut } from 'firebase/auth';
 import { useAuth } from '../../context/AuthContext';
@@ -15,7 +15,8 @@ const LaurelLogo = () => (
 
 const NAV_MAIN = [
     { path: BASE, label: 'Dashboard', icon: Home, end: true },
-    { path: `${BASE}/orders`, label: 'Orders', icon: ShoppingBag },
+    { path: `${BASE}/orders`, label: 'Orders', icon: ShoppingBag, end: true },
+    { path: `${BASE}/orders/new`, label: 'New order', icon: PlusCircle },
     { path: `${BASE}/products`, label: 'Products', icon: Package },
     { path: `${BASE}/messages`, label: 'Messages', icon: Mail },
     { path: `${BASE}/customers`, label: 'Customers', icon: Users },
@@ -28,6 +29,7 @@ const NAV_FOOT = [
 const TITLES = {
     [BASE]: ['Dashboard', 'Live overview'],
     [`${BASE}/orders`]: ['Orders', 'Manage fulfilment'],
+    [`${BASE}/orders/new`]: ['New order', 'In-store sales & phone orders'],
     [`${BASE}/products`]: ['Products', 'Catalog & inventory'],
     [`${BASE}/messages`]: ['Messages', 'Customer inbox'],
     [`${BASE}/customers`]: ['Customers', 'Clients & subscribers'],
@@ -76,7 +78,7 @@ const AdminLayout = () => {
             <aside className="bg-[#0a0a0a] border-r-2 border-[#1c1a17] flex flex-col min-h-screen">
                 <div className="h-16 border-b-2 border-[#1c1a17] flex items-center gap-2.5 px-5">
                     <LaurelLogo />
-                    <span className="text-[11px] font-bold tracking-[0.22em] uppercase text-[#f2efe9]">Ambrosia</span>
+                    <span className="text-[13px] font-normal tracking-[0.22em] uppercase text-[#f2efe9]" style={{ fontFamily: 'var(--font-logo)' }}>Ambrosia</span>
                 </div>
 
                 <div className="px-5 pt-5 pb-2">

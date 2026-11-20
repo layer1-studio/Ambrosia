@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* Logo wordmark font. Raflesia isn't on Google Fonts, so it's self-hosted:
+   drop Raflesia-Regular.woff2 (or .otf / .ttf) into public/fonts/.
+   Paths include the /Ambrosia/ base from vite.config.js. */
+@font-face {
+  font-family: 'Raflesia';
+  src: url('/Ambrosia/fonts/Raflesia-Regular.woff2') format('woff2'),
+       url('/Ambrosia/fonts/Raflesia-Regular.otf') format('opentype'),
+       url('/Ambrosia/fonts/Raflesia-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Tailwind v4 needs theme colors declared here via @theme to generate
    bg-x/border-x/ring-x utilities; tailwind.config.js colors alone do not. */
 @theme {
@@ -8,6 +21,9 @@
   --color-maroon-deep: #3d0916;
   --color-maroon-light: #7c1c33;
   --color-cream: #e6dcc9;
+  --color-cream-soft: #f2ead9;
+  --color-ink: #2b0a13;
+  --color-ink-muted: #7a5347;
 }
 
 :root {
@@ -31,6 +47,7 @@
 
   --font-body: 'Outfit', sans-serif;
   --font-heading: 'Playfair Display', serif;
+  --font-logo: 'Raflesia', 'Playfair Display', serif;
 
   --transition-fast: 0.3s ease;
   --radius-md: 8px;
@@ -284,6 +301,39 @@ img {
 
 .input-premium-dark::placeholder {
   color: rgba(255, 255, 255, 0.3);
+}
+
+.input-premium-cream {
+  background: #fff;
+  border: 1px solid rgba(86, 10, 30, 0.18);
+  color: var(--color-ink);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  transition: all 0.3s ease;
+}
+
+.input-premium-cream:focus {
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 1px rgba(86, 10, 30, 0.15);
+  outline: none;
+}
+
+.input-premium-cream::placeholder {
+  color: rgba(122, 83, 71, 0.6);
+}
+
+/* Shared look for the cream (mission-colour) pages: shop, product, cart,
+   checkout, contact, order tracking and confirmation. */
+.page-cream {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+}
+
+/* Tailwind's py-* utilities don't take effect on these pages (an unlayered global
+   reset outranks them), so give them explicit room below the fixed navbar. */
+.track-order-page,
+.confirmation-page {
+  padding: 9rem 0 6rem;
 }
 
 .input-premium-light {

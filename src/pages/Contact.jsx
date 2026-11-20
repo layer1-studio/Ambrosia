@@ -58,11 +58,11 @@ const Contact = () => {
     };
 
     return (
-        <div className="contact-page">
+        <div className="contact-page page-cream">
             <section className="contact-hero">
                 <div className="container text-center">
-                    <h1 className="text-6xl font-heading text-gold mb-4">Contact Us</h1>
-                    <p className="text-xl text-gray-400">Questions about our cinnamon? We're here to help.</p>
+                    <h1 className="text-6xl font-heading text-maroon mb-4">Contact Us</h1>
+                    <p className="text-xl text-ink-muted">Questions about our cinnamon? We're here to help.</p>
                 </div>
             </section>
 

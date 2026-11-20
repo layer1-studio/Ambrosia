@@ -27,24 +27,11 @@ const AboutCinnamon = () => {
 
     return (
         <div className="about-cinnamon-page">
-            {/* Hero Video Section */}
-            <div className="about-video-container">
-                <video
-                    ref={videoRef}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="auto"
-                    onPause={(e) => e.currentTarget.play().catch(() => { })}
-                >
-                    <source src={productionVideo} type="video/mp4" />
-                </video>
-                <div className="about-video-overlay" />
-            </div>
-
-            <section className="origin-section" style={{ '--topo-url': `url(${topoGold})` }}>
-                <div className="container origin-container">
+            {/* Tale of Origin: story beside the (portrait) cinnamon-peeling video, shown
+                whole in a tall frame that stays in view while the story is read. */}
+            <section className="origin-section origin-split-section" style={{ '--topo-url': `url(${topoGold})` }}>
+                <div className="container origin-split">
+                <div className="origin-container origin-story">
                     <span className="gold-label">The Story of Ceylon Cinnamon</span>
                     <h2 className="origin-title">The Tale of Origin</h2>
                     <div className="origin-divider"><span></span><i></i><span></span></div>
@@ -71,6 +58,21 @@ const AboutCinnamon = () => {
                         Beyond the spice rack lies a legacy of kings and explorers. Ceylon Cinnamon (Cinnamomum Verum) is
                         the only "true" cinnamon—known for its delicate complexity, floral sweetness, and profound health benefits.
                     </p>
+                </div>
+
+                <div className="origin-video-frame">
+                    <video
+                        ref={videoRef}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="auto"
+                        onPause={(e) => e.currentTarget.play().catch(() => { })}
+                    >
+                        <source src={productionVideo} type="video/mp4" />
+                    </video>
+                </div>
                 </div>
             </section>
 

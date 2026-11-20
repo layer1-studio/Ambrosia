@@ -23,6 +23,7 @@ import AdminLogin from './pages/Admin/Login';
 import AdminLayout from './pages/Admin/AdminLayout';
 import Dashboard from './pages/Admin/Dashboard';
 import Orders from './pages/Admin/Orders';
+import NewOrder from './pages/Admin/NewOrder';
 import Products from './pages/Admin/Products';
 import Messages from './pages/Admin/Messages';
 import Customers from './pages/Admin/Customers';
@@ -60,6 +61,7 @@ function App() {
                                 }>
                                     <Route index element={<Dashboard />} />
                                     <Route path="orders" element={<Orders />} />
+                                    <Route path="orders/new" element={<NewOrder />} />
                                     <Route path="products" element={<Products />} />
                                     <Route path="messages" element={<Messages />} />
                                     <Route path="customers" element={<Customers />} />

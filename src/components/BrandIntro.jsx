@@ -12,7 +12,7 @@ const BrandIntro = () => {
                         <span className="gold-label">Our Mission</span>
                         <h2 className="text-4xl font-heading mb-6 text-white">Ambrosia — The True Gold of the East</h2>
                         <p className="intro-p">
-                            Born from the sun-drenched coastal estates of Sri Lanka, Ambrosia is a tribute to the legendary
+                            Born from the sun-drenched Southern estates of Sri Lanka, Ambrosia is a tribute to the legendary
                             'Gold of the East'. We specialize exclusively in true Ceylon Cinnamon (Cinnamomum Verum) —
                             the only authentic variety, celebrated for its delicate complexity and profound health benefits.
                         </p>

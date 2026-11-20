@@ -1,14 +1,14 @@
 .product-detail-page {
     min-height: 100vh;
-    background: #0a0a0a;
-    color: #ccc;
+    background: var(--color-cream);
+    color: var(--color-ink-muted);
     padding: 12rem 0 6rem;
 }
 
 .pd-loading {
     padding: 12rem 2rem;
     text-align: center;
-    color: var(--color-text-muted);
+    color: var(--color-ink-muted);
 }
 
 .pd-wrapper {
@@ -22,7 +22,7 @@
     align-items: center;
     gap: 0.75rem;
     margin-bottom: 3rem;
-    color: #666;
+    color: var(--color-ink-muted);
     text-transform: uppercase;
     font-size: 0.7rem;
     font-weight: 700;
@@ -31,7 +31,7 @@
 }
 
 .back-link-top:hover {
-    color: var(--color-primary);
+    color: var(--color-secondary);
 }
 
 .pd-grid {
@@ -45,8 +45,8 @@
     position: relative;
     border-radius: var(--radius-lg);
     overflow: hidden;
-    background: #151515;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: #fff;
+    border: 1px solid rgba(86, 10, 30, 0.08);
 }
 
 .pd-image-frame img {
@@ -87,7 +87,7 @@
 }
 
 .pd-thumb.active {
-    border-color: var(--color-primary);
+    border-color: var(--color-secondary);
     opacity: 1;
 }
 
@@ -95,7 +95,7 @@
     position: absolute;
     top: 1.25rem;
     right: 1.25rem;
-    background: rgba(217, 214, 186, 0.9);
+    background: rgba(242, 234, 217, 0.92);
     color: #000;
     font-size: 0.7rem;
     padding: 0.4rem 0.8rem;
@@ -106,7 +106,7 @@
 
 .pd-category {
     display: block;
-    color: var(--color-primary);
+    color: var(--color-secondary);
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.2em;
@@ -117,7 +117,7 @@
 .pd-title {
     font-family: var(--font-heading);
     font-size: clamp(2.25rem, 4vw, 3rem);
-    color: #fff;
+    color: var(--color-ink);
     margin-bottom: 1.5rem;
     line-height: 1.1;
 }
@@ -128,24 +128,24 @@
     gap: 0.75rem;
     margin-bottom: 2rem;
     padding-bottom: 2rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(86, 10, 30, 0.13);
 }
 
 .pd-price {
     font-size: 1.75rem;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-secondary);
 }
 
 .pd-unit {
     font-size: 0.85rem;
-    color: #777;
+    color: var(--color-ink-muted);
 }
 
 .pd-description {
     font-size: 1.05rem;
     line-height: 1.85;
-    color: #bbb;
+    color: var(--color-ink-muted);
     margin-bottom: 2.5rem;
 }
 
@@ -178,27 +178,27 @@
 .pd-qty {
     display: flex;
     align-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(86, 10, 30, 0.24);
 }
 
 .pd-qty button {
     background: transparent;
     border: none;
-    color: #fff;
+    color: var(--color-ink);
     padding: 0.85rem 1rem;
     cursor: pointer;
     transition: background 0.2s ease;
 }
 
 .pd-qty button:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(86, 10, 30, 0.08);
 }
 
 .pd-qty span {
     min-width: 2.5rem;
     text-align: center;
     font-weight: 600;
-    color: #fff;
+    color: var(--color-ink);
 }
 
 .pd-add-btn {
@@ -226,7 +226,7 @@
 
 .pd-tagline {
     font-style: italic;
-    color: #888;
+    color: var(--color-ink-muted);
     font-size: 1rem;
     margin-top: -1rem;
     margin-bottom: 1.5rem;
@@ -239,7 +239,7 @@
     gap: 5rem;
     margin-top: 6rem;
     padding-top: 4rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(86, 10, 30, 0.13);
 }
 
 .pd-spec-list {
@@ -252,11 +252,11 @@
     justify-content: space-between;
     gap: 1.5rem;
     padding: 0.9rem 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(86, 10, 30, 0.08);
 }
 
 .pd-spec-row dt {
-    color: #777;
+    color: var(--color-ink-muted);
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -264,7 +264,7 @@
 }
 
 .pd-spec-row dd {
-    color: #ddd;
+    color: var(--color-ink-muted);
     text-align: right;
     font-size: 0.95rem;
 }
@@ -283,12 +283,12 @@
     align-items: flex-start;
     gap: 1rem;
     font-size: 0.98rem;
-    color: #bbb;
+    color: var(--color-ink-muted);
     line-height: 1.5;
 }
 
 .pd-usage-bullet {
-    color: var(--color-primary);
+    color: var(--color-secondary);
     font-size: 0.6rem;
     margin-top: 0.4rem;
 }
@@ -315,14 +315,14 @@
 .pd-section-header h3 {
     font-family: var(--font-heading);
     font-size: 1.6rem;
-    color: var(--color-primary);
+    color: var(--color-secondary);
     white-space: nowrap;
 }
 
 .pd-section-line {
     flex: 1;
     height: 1px;
-    background: linear-gradient(to right, rgba(217, 214, 186, 0.4), transparent);
+    background: linear-gradient(to right, rgba(86, 10, 30, 0.4), transparent);
 }
 
 .pd-related-grid {
@@ -332,8 +332,8 @@
 }
 
 .pd-related-card {
-    background: #151515;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: #fff;
+    border: 1px solid rgba(86, 10, 30, 0.08);
     border-radius: var(--radius-lg);
     overflow: hidden;
     transition: all 0.3s ease;
@@ -342,7 +342,7 @@
 
 .pd-related-card:hover {
     transform: translateY(-5px);
-    border-color: var(--color-primary);
+    border-color: var(--color-secondary);
 }
 
 .pd-related-image {
@@ -371,11 +371,11 @@
 .pd-related-info h4 {
     font-family: var(--font-heading);
     font-size: 1rem;
-    color: #fff;
+    color: var(--color-ink);
 }
 
 .pd-related-info span {
-    color: var(--color-primary);
+    color: var(--color-secondary);
     font-weight: 700;
     font-size: 0.9rem;
 }
@@ -385,4 +385,18 @@
         grid-template-columns: 1fr;
         gap: 3rem;
     }
+}
+
+.pd-size-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+.pd-size-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--color-ink-muted);
 }
