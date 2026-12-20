@@ -76,12 +76,56 @@
 }
 
 .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
     opacity: 0;
     animation: fadeIn 1s ease-out 1.4s forwards;
+}
+
+.hero-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Same width side by side or stacked, so the pair lines up. */
+    min-width: 220px;
+    /* The solid button is the same maroon as the hero; a gold edge keeps its shape visible. */
+    border: 1px solid rgba(168, 123, 47, 0.55);
+}
+
+.hero-actions .btn-outline {
+    border-color: var(--color-primary);
 }
 
 @media (max-width: 768px) {
     .hero-title {
         font-size: 3rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-title {
+        font-size: 2.4rem;
+        line-height: 1.1;
+        margin-bottom: 1.5rem;
+    }
+
+    .hero-desc {
+        font-size: 1.05rem;
+        margin-bottom: 2.25rem;
+    }
+
+    /* Stacked, full-width-ish and evenly spaced on phones. */
+    .hero-actions {
+        flex-direction: column;
+        gap: 0.875rem;
+    }
+
+    .hero-actions .btn {
+        width: 100%;
+        max-width: 280px;
+        min-width: 0;
     }
 }
