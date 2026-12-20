@@ -22,10 +22,12 @@ const CURRENCY_SYMBOLS = {
     CAD: 'C$'
 };
 
-export const CurrencyProvider = ({ children, storageKey = 'ambrosia_currency' }) => {
+// The shop opens in rupees. The key was renamed from 'ambrosia_currency' because the
+// old default (USD) was saved automatically for every visitor, chosen or not.
+export const CurrencyProvider = ({ children, storageKey = 'ambrosia_shop_currency', defaultCurrency = 'LKR' }) => {
     const [currency, setCurrency] = useState(() => {
         const saved = localStorage.getItem(storageKey);
-        return saved || 'USD';
+        return saved || defaultCurrency;
     });
 
     useEffect(() => {

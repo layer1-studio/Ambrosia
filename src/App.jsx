@@ -55,7 +55,7 @@ function App() {
                                 <Route path="/secured-web-ambrosia/demo" element={<SidebarDemo />} />
                                 <Route path="/secured-web-ambrosia/login" element={<AdminLogin />} />
                                 <Route path="/secured-web-ambrosia/admin" element={
-                                    <CurrencyProvider storageKey="ambrosia_admin_currency">
+                                    <CurrencyProvider storageKey="ambrosia_admin_currency" defaultCurrency="USD">
                                         <AdminLayout />
                                     </CurrencyProvider>
                                 }>

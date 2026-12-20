@@ -1,4 +1,5 @@
 import emailjs from '@emailjs/browser';
+import { EXCHANGE_RATES } from '../context/CurrencyContext';
 
 // EmailJS settings. The address emails are actually SENT FROM is not set here:
 // it's the Gmail account connected to SERVICE_ID in the EmailJS dashboard
@@ -22,6 +23,14 @@ const send = (params, templateId = DEFAULT_TEMPLATE_ID) =>
         reply_to: STORE_EMAIL,
         ...params
     }, PUBLIC_KEY);
+
+// Orders are stored in USD; emails always show rupees. An order placed in rupees
+// keeps the rate it was placed at. "Rs." is part of the value, so the EmailJS
+// template must not put its own currency sign before {{total_cost}} or {{shipping_cost}}.
+const rupees = (usd, order) => {
+    const rate = (order?.originalCurrency === 'LKR' && Number(order.exchangeRate)) || EXCHANGE_RATES.LKR;
+    return `Rs. ${((Number(usd) || 0) * rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
 /**
  * Sends an order status update email.
@@ -72,7 +81,7 @@ export const sendStatusEmail = async (order, status, trackingNumber = '') => {
             to_name: recipientName,
             to_email: recipientEmail,
             order_id: order.id,
-            total_cost: totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            total_cost: rupees(totalValue, order),
             message: message,
             subject: subject,
             tracking_number: trackingNumber || 'N/A'
@@ -124,7 +133,6 @@ export const sendLowStockAlert = async (alerts) => {
 
 // ---- Bank-transfer order emails ----
 
-const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortRef = (id) => id.slice(0, 8).toUpperCase();
 // The reference the customer used for their transfer (ORD-XXXXX), else the short id.
 const orderRef = (order) => order.paymentReference || `#${shortRef(order.id)}`;
@@ -139,26 +147,26 @@ const absoluteImageUrl = (path) => {
 };
 
 // HTML table rows for the order template's {{order_items_html}}.
-const orderItemsHtml = (cart = []) => cart.map(item => `
+const orderItemsHtml = (order) => (order.cart || []).map(item => `
     <tr style="vertical-align: top">
         <td style="padding: 24px 8px 0 4px; width: 64px;">
             ${item.image ? `<img width="64" height="64" style="height: 64px; width: 64px; object-fit: cover; border-radius: 4px;" src="${absoluteImageUrl(item.image)}" alt="${item.name}" />` : ''}
         </td>
         <td style="padding: 24px 8px 0 8px;">
             <div style="font-family: 'Playfair Display', serif; font-size: 16px; color: #1a1a1a;">${item.name}</div>
-            <div style="font-size: 14px; color: #888; padding-top: 4px">Qty: ${item.quantity} × $${money(item.price)}</div>
+            <div style="font-size: 14px; color: #888; padding-top: 4px">Qty: ${item.quantity} × ${rupees(item.price, order)}</div>
         </td>
         <td style="padding: 24px 4px 0 0; white-space: nowrap; text-align: right;">
-            <strong style="color: #5b0e22;">$${money(item.price * item.quantity)}</strong>
+            <strong style="color: #5b0e22;">${rupees(item.price * item.quantity, order)}</strong>
         </td>
     </tr>
 `).join('');
 
 const orderTemplateParams = (order) => ({
     order_id: order.id,
-    order_items_html: orderItemsHtml(order.cart),
-    shipping_cost: money(order.shippingCost),
-    total_cost: money(order.total)
+    order_items_html: orderItemsHtml(order),
+    shipping_cost: rupees(order.shippingCost, order),
+    total_cost: rupees(order.total, order)
 });
 
 /**
@@ -244,7 +252,7 @@ export const sendSlipReceivedAdminEmail = async (order) => {
             to_email: ADMIN_NOTIFICATION_EMAIL,
             reply_to: recipientOf(order) || STORE_EMAIL,
             subject: `Payment slip to review ${orderRef(order)}`,
-            message: `${order.firstName} ${order.lastName} (${recipientOf(order)}) placed order ${orderRef(order)} and uploaded a bank-transfer slip for $${money(order.total)}. Review it in the admin panel under Orders → Payment approval.`
+            message: `${order.firstName} ${order.lastName} (${recipientOf(order)}) placed order ${orderRef(order)} and uploaded a bank-transfer slip for ${rupees(order.total, order)}. Review it in the admin panel under Orders → Payment approval.`
         });
     } catch (error) {
         console.error(`Failed to send slip alert for order ${order.id}:`, error);

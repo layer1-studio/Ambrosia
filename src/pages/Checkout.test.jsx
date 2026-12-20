@@ -130,13 +130,13 @@ describe('Checkout Page', () => {
                 </CurrencyProvider>
             </BrowserRouter>
         );
-        // Cart is $10; standard delivery within Colombo (Rs. 500) is preselected.
+        // Cart is Rs. 3,000 ($10 at 300), shown in rupees by default; standard delivery within Colombo (Rs. 500) is preselected.
         const totalText = () => screen.getByText('Total').nextElementSibling.textContent;
-        expect(totalText()).toBe('$11.67');
+        expect(totalText()).toBe('Rs.3,500.00');
 
-        // Express, island-wide = Rs. 2,000 → $6.67 on a $10 cart.
+        // Express, island-wide = Rs. 2,000.
         const radios = screen.getAllByRole('radio', { name: /Express/i });
         fireEvent.click(radios[radios.length - 1]);
-        expect(totalText()).toBe('$16.67');
+        expect(totalText()).toBe('Rs.5,000.00');
     });
 });

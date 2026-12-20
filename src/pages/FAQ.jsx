@@ -14,7 +14,7 @@ const faqs = [
     },
     {
         q: "Do you ship internationally?",
-        a: "Yes, Ambrosia ships to most countries worldwide. Shipping times vary depending on the location, typically 5-10 business days."
+        a: "We currently deliver within Sri Lanka only, both within Colombo and island-wide. For overseas orders, please reach us through the Contact page."
     },
     {
         q: "Is your cinnamon organic?",
