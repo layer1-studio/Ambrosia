@@ -166,3 +166,18 @@ select.form-input {
         gap: 4rem;
     }
 }
+
+@media (max-width: 640px) {
+    .contact-content.py-20 {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    .contact-content .grid {
+        gap: 3rem;
+    }
+
+    .contact-form {
+        padding: 1.5rem;
+    }
+}

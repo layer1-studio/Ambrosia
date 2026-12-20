@@ -85,7 +85,7 @@ const Navbar = () => {
                         <NavLink to="/about-cinnamon" onClick={toggleMenu} className={({ isActive }) => `mobile-link ${isActive ? 'active' : ''}`}>Tale of Origin</NavLink>
                         <NavLink to="/recipes" onClick={toggleMenu} className={({ isActive }) => `mobile-link ${isActive ? 'active' : ''}`}>Recipes & Rites</NavLink>
                         <NavLink to="/contact" onClick={toggleMenu} className={({ isActive }) => `mobile-link ${isActive ? 'active' : ''}`}>Contact Us</NavLink>
-                        <Link to="/shop" onClick={toggleMenu} className="btn-primary mt-8 inline-block text-center">Inquire Now</Link>
+                        <Link to="/shop" onClick={toggleMenu} className="btn mt-8 inline-block text-center">Shop Now</Link>
                     </div>
                 </div>
             </div>

@@ -101,48 +101,6 @@ const AboutCinnamon = () => {
                 </div>
             </section>
 
-            <section className="sourcing-section py-20">
-                <div className="container">
-                    <div className="text-center mb-16">
-                        <h2 className="text-4xl font-heading mb-4 sourcing-heading">Ethical Cultivation</h2>
-                        <p className="max-w-2xl mx-auto sourcing-lede">We operate on a cycle of respect — for the soil, the artisan, and the connoisseur.</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-16 items-center">
-                        <div className="sourcing-content">
-                            <h3 className="text-2xl mb-6 sourcing-heading">Harvested from Wild Gardens</h3>
-                            <p className="mb-6 sourcing-text">
-                                Unlike industrial plantations, our cinnamon is sourced from 'wild gardens' where
-                                biodiversity thrives. This natural ecosystem allows the trees to develop
-                                higher concentrations of essential oils, resulting in the signature floral aroma
-                                unique to Ambrosia.
-                            </p>
-                            <p className="sourcing-text">
-                                Every harvest is traceable to its village of origin, ensuring that the local
-                                communities guarding this heritage are fairly compensated and supported.
-                            </p>
-                        </div>
-                        <div className="sourcing-stats grid grid-cols-2 gap-8">
-                            <div className="stat-box">
-                                <span className="text-4xl text-gold font-bold">100%</span>
-                                <p className="sourcing-text">Organic Origin</p>
-                            </div>
-                            <div className="stat-box">
-                                <span className="text-4xl text-gold font-bold">500+</span>
-                                <p className="sourcing-text">Artisan Farmers</p>
-                            </div>
-                            <div className="stat-box">
-                                <span className="text-4xl text-gold font-bold">0%</span>
-                                <p className="sourcing-text">Additives</p>
-                            </div>
-                            <div className="stat-box">
-                                <span className="text-4xl text-gold font-bold">True</span>
-                                <p className="sourcing-text">Alba Grade</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
             <div className="flex flex-col items-center gap-8" style={{ background: 'var(--color-cream-soft)', padding: '4rem 0' }}>
                 <Link to="/shop" className="btn px-10 py-4 text-sm">Explore the Collection</Link>
             </div>

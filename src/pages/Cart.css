@@ -43,6 +43,25 @@
         grid-template-columns: 1fr;
         gap: 2rem;
     }
+
+    /* Stacked under the items there's nothing to stick beside. */
+    .cart-summary {
+        position: static;
+    }
+}
+
+@media (max-width: 640px) {
+    .cart-summary {
+        padding: 1.5rem;
+    }
+
+    .summary-title {
+        margin-bottom: 1.5rem;
+    }
+
+    .summary-row .summary-value {
+        text-align: right;
+    }
 }
 
 .border-bottom {

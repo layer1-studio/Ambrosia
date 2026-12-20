@@ -54,10 +54,14 @@
   --radius-lg: 16px;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* In the base layer so Tailwind spacing utilities (mb-6, py-20, …) can override it.
+   Unlayered, this beat every margin/padding utility on the site. */
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 html {
@@ -110,6 +114,12 @@ img {
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 2rem;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 0 1.25rem;
+  }
 }
 
 .flex {

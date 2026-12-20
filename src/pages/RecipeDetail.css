@@ -112,20 +112,20 @@
     gap: 5rem;
 }
 
-.section-header {
+.recipe-detail-page .section-header {
     display: flex;
     align-items: center;
     gap: 1.5rem;
     margin-bottom: 2.5rem;
 }
 
-.section-title {
+.recipe-detail-page .section-title {
     font-family: var(--font-heading);
     font-size: 1.8rem;
     color: var(--color-primary);
 }
 
-.section-line {
+.recipe-detail-page .section-line {
     flex: 1;
     height: 1px;
     background: linear-gradient(to right, rgba(217, 214, 186, 0.4), transparent);
@@ -314,6 +314,47 @@
 
     .recipe-main-title {
         font-size: 2.5rem;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Leave room under the hero text so the overlapping card (and its
+       back link) doesn't sit on top of the preparation time. */
+    .recipe-hero-content {
+        padding: 3rem 1.25rem 4.5rem;
+    }
+
+    .recipe-content-wrapper {
+        margin-top: -2rem;
+        padding: 0 1rem;
+    }
+
+    .back-link-top {
+        margin-bottom: 1.25rem;
+    }
+
+    .recipe-card-glass {
+        padding: 1.5rem;
+        border-radius: 1.5rem;
+    }
+
+    .recipe-quote {
+        font-size: 1.2rem;
+        margin-bottom: 2.5rem;
+        padding-bottom: 2rem;
+    }
+
+    .recipe-grid {
+        gap: 2.5rem;
+    }
+
+    .recipe-actions {
+        margin-top: 2.5rem;
+        padding-top: 2rem;
+    }
+
+    .recipe-detail-page .section-title {
+        font-size: 1.5rem;
     }
 }
 

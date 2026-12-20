@@ -155,12 +155,12 @@ const Store = () => {
                             <input
                                 type="text"
                                 placeholder="Search products..."
-                                className="input-premium-cream flex-grow lg:w-64"
+                                className="input-premium-cream flex-grow min-w-0 lg:w-64"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                             <select
-                                className="input-premium-cream cursor-pointer min-w-[140px]"
+                                className="input-premium-cream cursor-pointer shrink-0 w-[140px] sm:w-auto sm:min-w-[140px]"
                                 value={sortOrder}
                                 onChange={(e) => setSortOrder(e.target.value)}
                             >

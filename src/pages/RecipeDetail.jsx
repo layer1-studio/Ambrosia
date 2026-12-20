@@ -3,28 +3,14 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { recipes } from '../data/recipes';
 import { db } from '../firebase';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
-import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
-import { ArrowLeft, Clock, Share2, Printer, ShoppingBag, Plus } from 'lucide-react';
+import { ArrowLeft, Clock, Share2, Printer, ShoppingBag } from 'lucide-react';
+import { getSizes, fromPrice } from '../utils/products';
 import './RecipeDetail.css';
-
-// Fallback images if DB doesn't have them
-import divineImg from '../assets/images/divine.png';
-import kuveniImg from '../assets/images/kuveni.png';
-import ravanaImg from '../assets/images/ravana.png';
-import gardenImg from '../assets/images/garden.png';
-
-const IMAGE_MAP = {
-    'divine': divineImg,
-    'kuveni': kuveniImg,
-    'ravana': ravanaImg,
-    'garden': gardenImg
-};
 
 const RecipeDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { addToCart } = useCart();
     const { formatPrice } = useCurrency();
     const recipe = recipes.find(r => r.id === parseInt(id));
     const [relatedProduct, setRelatedProduct] = React.useState(null);
@@ -53,7 +39,8 @@ const RecipeDetail = () => {
                 setRelatedProduct({
                     id: doc.id,
                     ...data,
-                    image: data.imageUrl || IMAGE_MAP[data.imageType] || IMAGE_MAP.divine
+                    // Same photo the shop shows for this product.
+                    image: data.imageUrl || `${import.meta.env.BASE_URL}images/${doc.id}.jpg`
                 });
             }
         } catch (error) {
@@ -194,14 +181,15 @@ const RecipeDetail = () => {
                                     <h4>{relatedProduct.name}</h4>
                                     <p>{relatedProduct.description || "The finest grade Ceylon Cinnamon, essential for achieving the divine profile of this ritual."}</p>
                                     <div className="rp-price-action">
-                                        <span className="rp-price">{formatPrice(relatedProduct.price)}</span>
-                                        <button
-                                            className="rp-add-btn"
-                                            onClick={() => addToCart(relatedProduct)}
-                                        >
+                                        <span className="rp-price">
+                                            {getSizes(relatedProduct).length > 1 ? 'From ' : ''}{formatPrice(fromPrice(relatedProduct))}
+                                        </span>
+                                        {/* Pack sizes are chosen on the product page, so the cart
+                                            always gets a real size at its real price. */}
+                                        <Link to={`/shop/${relatedProduct.id}`} className="rp-add-btn">
                                             <ShoppingBag size={16} />
                                             Acquire Now
-                                        </button>
+                                        </Link>
                                     </div>
                                 </div>
                             </div>
