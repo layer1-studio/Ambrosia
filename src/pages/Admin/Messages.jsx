@@ -3,6 +3,7 @@ import { db } from '../../firebase';
 import { collection, onSnapshot, updateDoc, doc, deleteDoc, query, orderBy, Timestamp } from 'firebase/firestore';
 import { Mail, Check, Archive, Trash2 } from 'lucide-react';
 import emailjs from '@emailjs/browser';
+import { STORE_EMAIL } from '../../utils/email';
 import './Admin.css';
 
 // --- EmailJS Configuration ---
@@ -89,7 +90,9 @@ const Messages = () => {
             to_email: selectedMessage.email?.trim(),
             reply_message: replyText.trim(),
             original_message: selectedMessage.message?.trim() || 'No original message content available.',
-            subject: `Re: ${selectedMessage.subject || 'Your inquiry'}`
+            subject: `Re: ${selectedMessage.subject || 'Your inquiry'}`,
+            from_name: 'Ambrosia Ceylon',
+            reply_to: STORE_EMAIL
         };
 
         try {

@@ -4,13 +4,10 @@
 // once it has been approved.
 
 // Account shown to customers at checkout.
-// TODO: replace these placeholders with Ambrosia Ceylon's real account details.
 export const BANK_DETAILS = [
-    { label: 'Account name', value: '[Account name]' },
-    { label: 'Bank', value: '[Bank name]' },
-    { label: 'Branch', value: '[Branch]' },
-    { label: 'Account number', value: '[Account number]' },
-    { label: 'SWIFT / BIC', value: '[SWIFT code]' }
+    { label: 'Account name', value: 'Ratnayaka Estates (Pvt) Ltd' },
+    { label: 'Bank', value: 'Bank of Ceylon' },
+    { label: 'Account number', value: '97551600' }
 ];
 
 export const PAYMENT_STATUS = {

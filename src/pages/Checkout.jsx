@@ -9,7 +9,7 @@ import { Upload, FileText, X } from 'lucide-react';
 import { cartKey } from '../utils/products';
 import { orderCartRecord } from '../utils/orders';
 import { BANK_DETAILS, PAYMENT_STATUS, SLIP_ACCEPT, validateSlip, slipPath } from '../utils/payments';
-import { sendSlipReceivedAdminEmail } from '../utils/email';
+import { sendOrderReceivedEmail, sendSlipReceivedAdminEmail } from '../utils/email';
 import './Checkout.css';
 
 // Payment is by bank transfer: the customer transfers the total, uploads the slip,
@@ -112,8 +112,10 @@ const Checkout = () => {
             };
             await setDoc(orderRef, order);
 
-            // Let the team know there's a slip to review — doesn't block the customer.
-            await sendSlipReceivedAdminEmail({ id: orderRef.id, ...order });
+            // Tell the customer we've got it, and the team there's a slip to review.
+            // Neither throws, so a mail problem never blocks the order.
+            const placed = { id: orderRef.id, ...order };
+            await Promise.all([sendOrderReceivedEmail(placed), sendSlipReceivedAdminEmail(placed)]);
 
             clearCart();
             navigate('/order-confirmation', { state: { orderId: reference, pending: true } });

@@ -89,9 +89,13 @@ const Orders = () => {
                     paymentReviewedBy: currentUser?.email || ''
                 });
             });
-            await sendOrderConfirmationEmail(order);
+            const emailed = await sendOrderConfirmationEmail(order);
+            await recordConfirmationEmail(order.id, emailed);
             await sendLowStockAlert(lowStockAlerts);
             setPaymentView(null);
+            if (!emailed) {
+                alert(`Payment approved, but the confirmation email to ${order.email || order.user || 'the customer'} could not be sent. Use "Resend confirmation email" on the order to try again.`);
+            }
         } catch (error) {
             console.error('Approval failed:', error);
             if (error.missingItems?.length) {
@@ -101,6 +105,33 @@ const Orders = () => {
             }
         } finally {
             setReviewBusy(false);
+        }
+    };
+
+    // Remembers on the order whether the customer got their confirmation, so the
+    // panel can flag a missing one. Best effort: the approval itself already succeeded.
+    const recordConfirmationEmail = async (orderId, sent) => {
+        try {
+            await updateDoc(doc(db, 'orders', orderId), sent
+                ? { confirmationEmailSentAt: serverTimestamp(), confirmationEmailFailed: false }
+                : { confirmationEmailFailed: true });
+        } catch (error) {
+            console.error('Could not record confirmation email status:', error);
+        }
+    };
+
+    const [resending, setResending] = useState(false);
+    const handleResendConfirmation = async () => {
+        if (!selectedOrder) return;
+        setResending(true);
+        try {
+            const sent = await sendOrderConfirmationEmail(selectedOrder);
+            await recordConfirmationEmail(selectedOrder.id, sent);
+            alert(sent
+                ? `Confirmation email sent to ${selectedOrder.email || selectedOrder.user}.`
+                : 'The confirmation email still could not be sent. Check the EmailJS dashboard (quota and connected Gmail account).');
+        } finally {
+            setResending(false);
         }
     };
 
@@ -522,6 +553,20 @@ const Orders = () => {
                                                 </button>
                                             </div>
                                         )
+                                    )}
+                                    {selectedOrder.paymentStatus === PAYMENT_STATUS.PAID && (
+                                        <div className="mt-3.5">
+                                            <p className={`m-0 text-[11px] ${selectedOrder.confirmationEmailFailed ? 'text-red-400' : 'text-[#615c54]'}`}>
+                                                {selectedOrder.confirmationEmailFailed
+                                                    ? 'Confirmation email failed to send.'
+                                                    : selectedOrder.confirmationEmailSentAt
+                                                        ? `Confirmation emailed ${selectedOrder.confirmationEmailSentAt.toDate?.().toLocaleString() || ''}`
+                                                        : 'Confirmation email status unknown.'}
+                                            </p>
+                                            <button type="button" onClick={handleResendConfirmation} disabled={resending} className="mt-2 w-full h-[34px] flex items-center justify-center gap-1.5 border border-[#3a352d] text-[#c9c4bb] text-[10px] font-bold uppercase tracking-[0.14em] hover:border-gold hover:text-gold disabled:opacity-40">
+                                                {resending ? 'Sending…' : 'Resend confirmation email'}
+                                            </button>
+                                        </div>
                                     )}
                                     {selectedOrder.paymentStatus === PAYMENT_STATUS.AWAITING && !rejecting && (
                                         <p className="m-0 mt-2 text-[10px] text-[#615c54]">Approving takes the items out of stock and emails the customer their order confirmation.</p>

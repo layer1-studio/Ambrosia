@@ -1,10 +1,27 @@
 import emailjs from '@emailjs/browser';
 
+// EmailJS settings. The address emails are actually SENT FROM is not set here:
+// it's the Gmail account connected to SERVICE_ID in the EmailJS dashboard
+// (Email Services). The template must use {{to_email}} as "To Email",
+// {{from_name}} as "From Name" and {{reply_to}} as "Reply To".
 const SERVICE_ID = 'service_vnv2zdj';
 const PUBLIC_KEY = 'BsB9Xsr8nr5Yo-WuD';
 const DEFAULT_TEMPLATE_ID = 'template_fcosgki';
 
-const ADMIN_NOTIFICATION_EMAIL = 'ambrosiaceylon@gmail.com';
+// Where customer replies go, and the store's sending identity.
+export const STORE_EMAIL = 'kavisharatnayaka@gmail.com';
+const STORE_NAME = 'Ambrosia Ceylon';
+
+// Where admin alerts go: new payment slips, low stock, status changes, contact messages.
+export const ADMIN_NOTIFICATION_EMAIL = STORE_EMAIL;
+
+// Every email goes through here so they all carry the store's name and reply-to.
+const send = (params, templateId = DEFAULT_TEMPLATE_ID) =>
+    emailjs.send(SERVICE_ID, templateId, {
+        from_name: STORE_NAME,
+        reply_to: STORE_EMAIL,
+        ...params
+    }, PUBLIC_KEY);
 
 /**
  * Sends an order status update email.
@@ -61,7 +78,7 @@ export const sendStatusEmail = async (order, status, trackingNumber = '') => {
             tracking_number: trackingNumber || 'N/A'
         };
 
-        const response = await emailjs.send(SERVICE_ID, DEFAULT_TEMPLATE_ID, templateParams, PUBLIC_KEY);
+        const response = await send(templateParams);
         console.log(`[Email Success] Status email sent for order ${order.id}: ${status}`);
 
         // Also notify the store admin of the status change
@@ -72,7 +89,7 @@ export const sendStatusEmail = async (order, status, trackingNumber = '') => {
                 to_email: ADMIN_NOTIFICATION_EMAIL,
                 message: `Order #${order.id.slice(0, 8).toUpperCase()} (${recipientName}) status changed to ${status}. ${message}`
             };
-            await emailjs.send(SERVICE_ID, DEFAULT_TEMPLATE_ID, adminParams, PUBLIC_KEY);
+            await send(adminParams);
             console.log(`[Email Success] Admin status notification sent for order ${order.id}: ${status}`);
         } catch (adminError) {
             console.error(`[Email Error] Failed to send admin status notification for order ${order.id}:`, adminError);
@@ -94,12 +111,12 @@ export const sendLowStockAlert = async (alerts) => {
     if (!alerts || alerts.length === 0) return;
     try {
         const lines = alerts.map(a => `${a.name}: ${a.stock} left`).join('\n');
-        await emailjs.send(SERVICE_ID, DEFAULT_TEMPLATE_ID, {
+        await send({
             to_name: 'Ambrosia Admin',
             to_email: ADMIN_NOTIFICATION_EMAIL,
             subject: 'Low Stock Alert',
             message: `These items are running low — stock up on the site:\n\n${lines}`
-        }, PUBLIC_KEY);
+        });
     } catch (error) {
         console.error('Failed to send low-stock alert:', error);
     }
@@ -109,6 +126,8 @@ export const sendLowStockAlert = async (alerts) => {
 
 const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortRef = (id) => id.slice(0, 8).toUpperCase();
+// The reference the customer used for their transfer (ORD-XXXXX), else the short id.
+const orderRef = (order) => order.paymentReference || `#${shortRef(order.id)}`;
 const recipientOf = (order) => order.email || order.user || '';
 
 // Email clients need absolute image URLs; product images are stored as site paths.
@@ -144,42 +163,72 @@ const orderTemplateParams = (order) => ({
 
 /**
  * Customer's order confirmation — sent when the team approves their payment slip.
- * Never throws; a failed email must not undo the approval.
+ * Never throws (a failed email must not undo the approval); returns whether it
+ * was sent, so the admin can be told and resend it.
  * @param {Object} order - The order, including its `id`.
+ * @returns {Promise<boolean>}
  */
 export const sendOrderConfirmationEmail = async (order) => {
     const to = recipientOf(order);
-    if (!to) return;
+    if (!to) {
+        console.error(`No customer email on order ${order.id}; confirmation not sent.`);
+        return false;
+    }
     try {
-        await emailjs.send(SERVICE_ID, DEFAULT_TEMPLATE_ID, {
+        await send({
             ...orderTemplateParams(order),
             to_name: order.firstName || 'Customer',
             to_email: to,
-            subject: `Order confirmed #${shortRef(order.id)}`,
-            message: 'Your bank transfer has been verified and your order is confirmed. We are preparing your divine essence for dispatch.'
-        }, PUBLIC_KEY);
+            subject: `Order confirmed ${orderRef(order)}`,
+            message: `Your bank transfer for order ${orderRef(order)} has been verified and your order is confirmed. We are preparing your divine essence for dispatch, and will email you again when it ships.`
+        });
+        return true;
     } catch (error) {
         console.error(`Failed to send confirmation email for order ${order.id}:`, error);
+        return false;
     }
 };
 
 /**
  * Tells the customer their payment slip was rejected, with the team's reason.
- * Never throws.
+ * Never throws; returns whether it was sent.
+ * @returns {Promise<boolean>}
  */
 export const sendPaymentRejectedEmail = async (order, reason = '') => {
     const to = recipientOf(order);
-    if (!to) return;
+    if (!to) return false;
     try {
-        await emailjs.send(SERVICE_ID, DEFAULT_TEMPLATE_ID, {
+        await send({
             ...orderTemplateParams(order),
             to_name: order.firstName || 'Customer',
             to_email: to,
-            subject: `Payment not verified #${shortRef(order.id)}`,
-            message: `We couldn't verify the bank transfer for your order #${shortRef(order.id)}, so it has not been placed.${reason ? ` Reason: ${reason}.` : ''} Please contact us if you believe this is a mistake.`
-        }, PUBLIC_KEY);
+            subject: `Payment not verified ${orderRef(order)}`,
+            message: `We couldn't verify the bank transfer for your order ${orderRef(order)}, so it has not been placed.${reason ? ` Reason: ${reason}.` : ''} Please reply to this email if you believe this is a mistake.`
+        });
+        return true;
     } catch (error) {
         console.error(`Failed to send rejection email for order ${order.id}:`, error);
+        return false;
+    }
+};
+
+/**
+ * Tells the customer their order and payment slip arrived and are being checked.
+ * Never throws.
+ */
+export const sendOrderReceivedEmail = async (order) => {
+    const to = recipientOf(order);
+    if (!to) return;
+    try {
+        await send({
+            ...orderTemplateParams(order),
+            to_name: order.firstName || 'Customer',
+            to_email: to,
+            subject: `Order received ${orderRef(order)}`,
+            message: `Thank you for your order ${orderRef(order)}. We have received your payment slip and will verify your bank transfer shortly. You'll get another email as soon as your order is confirmed.`
+        });
+    } catch (error) {
+        console.error(`Failed to send order-received email for order ${order.id}:`, error);
     }
 };
 
@@ -189,13 +238,14 @@ export const sendPaymentRejectedEmail = async (order, reason = '') => {
  */
 export const sendSlipReceivedAdminEmail = async (order) => {
     try {
-        await emailjs.send(SERVICE_ID, DEFAULT_TEMPLATE_ID, {
+        await send({
             ...orderTemplateParams(order),
             to_name: 'Ambrosia Admin',
             to_email: ADMIN_NOTIFICATION_EMAIL,
-            subject: `Payment slip to review #${shortRef(order.id)}`,
-            message: `${order.firstName} ${order.lastName} (${recipientOf(order)}) placed an order and uploaded a bank-transfer slip for $${money(order.total)}. Review it in the admin panel under Orders → Payment approval.`
-        }, PUBLIC_KEY);
+            reply_to: recipientOf(order) || STORE_EMAIL,
+            subject: `Payment slip to review ${orderRef(order)}`,
+            message: `${order.firstName} ${order.lastName} (${recipientOf(order)}) placed order ${orderRef(order)} and uploaded a bank-transfer slip for $${money(order.total)}. Review it in the admin panel under Orders → Payment approval.`
+        });
     } catch (error) {
         console.error(`Failed to send slip alert for order ${order.id}:`, error);
     }

@@ -35,6 +35,7 @@ const Products = () => {
         category: 'Skin Care',
         description: '',
         image: null,
+        imageUrl: null,
         imageType: 'divine',
         stock: '0',
         reorderPoint: '10',
@@ -62,6 +63,8 @@ const Products = () => {
                 category: currentProduct.category || 'Skin Care',
                 description: currentProduct.description || '',
                 image: currentProduct.image || currentProduct.imageUrl || null,
+                // The storefront reads imageUrl, so that's the field an upload must set.
+                imageUrl: currentProduct.imageUrl || null,
                 imageType: currentProduct.imageType || 'divine',
                 stock: currentProduct.stock || '0',
                 reorderPoint: currentProduct.reorderPoint || '10',
@@ -80,7 +83,7 @@ const Products = () => {
                 const storageRef = ref(storage, `products/${file.name}`);
                 await uploadBytes(storageRef, file);
                 const url = await getDownloadURL(storageRef);
-                setFormData(prev => ({ ...prev, image: url, imageType: '' }));
+                setFormData(prev => ({ ...prev, image: url, imageUrl: url, imageType: '' }));
             } catch (error) {
                 alert("Upload failed: " + error.message);
             } finally {
@@ -161,7 +164,7 @@ const Products = () => {
 
     const openNew = () => {
         setCurrentProductId(null);
-        setFormData({ sku: '', name: '', price: '', cost: '', category: 'Skin Care', description: '', image: null, imageType: 'divine', stock: '0', reorderPoint: '10', featured: false, sizes: [] });
+        setFormData({ sku: '', name: '', price: '', cost: '', category: 'Skin Care', description: '', image: null, imageUrl: null, imageType: 'divine', stock: '0', reorderPoint: '10', featured: false, sizes: [] });
         setIsModalOpen(true);
     };
 
@@ -247,7 +250,7 @@ const Products = () => {
                                         <div className="flex items-center gap-3">
                                             <div className="w-9 h-9 bg-[#111] shrink-0 relative grayscale">
                                                 <img
-                                                    src={product.image || product.imageUrl || IMAGE_MAP[product.imageType] || IMAGE_MAP.divine}
+                                                    src={product.imageUrl || `${import.meta.env.BASE_URL}images/${product.id}.jpg`}
                                                     alt={product.name}
                                                     className="w-full h-full object-cover"
                                                 />
@@ -395,12 +398,18 @@ const Products = () => {
 
                             <section className="space-y-4">
                                 <h3 className="text-label border-b border-[#1c1a17] pb-2">Image</h3>
+                                {formData.imageUrl && (
+                                    <div className="flex items-center gap-3">
+                                        <img src={formData.imageUrl} alt="Uploaded product photo" className="w-20 h-20 object-cover border border-gold" />
+                                        <p className="m-0 text-[10px] text-[#615c54]">Uploaded photo — shown to customers once you save.</p>
+                                    </div>
+                                )}
                                 <div className="flex gap-3 flex-wrap">
                                     {Object.entries(IMAGE_MAP).map(([type, path]) => (
                                         <button
                                             key={type}
                                             type="button"
-                                            onClick={() => setFormData({ ...formData, imageType: type, image: null })}
+                                            onClick={() => setFormData({ ...formData, imageType: type, image: null, imageUrl: null })}
                                             className={`w-11 h-11 overflow-hidden border ${formData.imageType === type ? 'border-gold' : 'border-[#1c1a17] opacity-40 hover:opacity-100'}`}
                                         >
                                             <img src={path} alt={type} className="w-full h-full object-cover" />

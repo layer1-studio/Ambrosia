@@ -5,7 +5,7 @@ import { Mail, Phone, MapPin, Instagram } from 'lucide-react';
 import emailjs from '@emailjs/browser';
 import './Contact.css';
 
-const ADMIN_NOTIFICATION_EMAIL = 'ambrosiaceylon@gmail.com';
+import { ADMIN_NOTIFICATION_EMAIL } from '../utils/email';
 
 const Contact = () => {
     const [formData, setFormData] = useState({
@@ -40,6 +40,8 @@ const Contact = () => {
                         to_name: 'Ambrosia Admin',
                         to_email: ADMIN_NOTIFICATION_EMAIL,
                         subject: 'New Contact Message',
+                        from_name: 'Ambrosia Ceylon',
+                        reply_to: formData.email,
                         message: `You have an unread message on Ambrosia Admin from ${formData.name} (${formData.email}), re: "${formData.subject}":\n\n${formData.message}`
                     },
                     'BsB9Xsr8nr5Yo-WuD'
