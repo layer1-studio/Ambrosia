@@ -4,7 +4,10 @@ import './AboutCinnamon.css';
 import './LegalPage.css';
 import './AboutUs.css';
 
-const productionVideo = '/images/cinnamon-shoot.mp4';
+// "A brand story of Artisanship" — converted from the iPhone original to H.264
+// 720×1280 so it plays in every browser (HEVC .MOV doesn't play in Chrome).
+const productionVideo = '/images/cinnamon-origin.mp4';
+const productionPoster = '/images/cinnamon-origin-poster.jpg';
 const topoGold = '/images/topo_gold.svg';
 
 const AboutCinnamon = () => {
@@ -68,6 +71,7 @@ const AboutCinnamon = () => {
                         loop
                         playsInline
                         preload="auto"
+                        poster={productionPoster}
                         onPause={(e) => e.currentTarget.play().catch(() => { })}
                     >
                         <source src={productionVideo} type="video/mp4" />
