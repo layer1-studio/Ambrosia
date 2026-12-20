@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { useNavigate } from 'react-router-dom';
 import { useCurrency, EXCHANGE_RATES } from '../context/CurrencyContext';
@@ -22,6 +22,14 @@ const Checkout = () => {
     const { formatPrice, currency } = useCurrency();
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(false);
+    // Set once the order is placed, so emptying the cart doesn't bounce to /cart.
+    const placedRef = useRef(false);
+
+    // An empty cart goes back to /cart. Not after placing an order: that
+    // empties the cart on the way to the confirmation page.
+    useEffect(() => {
+        if (cartItems.length === 0 && !placedRef.current) navigate('/cart');
+    }, [cartItems.length, navigate]);
     const [slipFile, setSlipFile] = useState(null);
     const [slipError, setSlipError] = useState('');
     // The order id is created up front so the customer can use it as the
@@ -124,6 +132,7 @@ const Checkout = () => {
             await saveInvoice(db, placed, INVOICE_STATUS.PENDING);
             await Promise.all([sendOrderReceivedEmail(placed), sendSlipReceivedAdminEmail(placed)]);
 
+            placedRef.current = true;
             clearCart();
             navigate('/order-confirmation', { state: { orderId: reference, pending: true } });
         } catch (error) {
@@ -133,11 +142,7 @@ const Checkout = () => {
         }
     };
 
-    if (cartItems.length === 0) {
-        // Redirect if cart empty, but render null to avoid flash
-        setTimeout(() => navigate('/cart'), 0);
-        return null;
-    }
+    if (cartItems.length === 0) return null;
 
     return (
         <div className="checkout-page page-cream py-24">
