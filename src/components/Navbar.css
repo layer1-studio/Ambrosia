@@ -36,7 +36,15 @@
 }
 
 .nav-logo-icon {
-    height: 2.1rem;
+    height: 2.5rem;
+    width: auto;
+    display: block;
+}
+
+/* "AMBROSIA / CEYLON" lettering from the brand logo (an image, so it always
+   uses the logo's own typeface). */
+.nav-logo-wordmark {
+    height: 1.7rem;
     width: auto;
     display: block;
 }
@@ -269,15 +277,10 @@
     }
 
     .nav-logo-icon {
-        height: 1.75rem;
+        height: 2.1rem;
     }
 
-    .nav-logo-main {
-        font-size: 1.2rem;
-        letter-spacing: 1.5px;
-    }
-
-    .nav-logo-sub {
-        font-size: 0.5rem;
+    .nav-logo-wordmark {
+        height: 1.35rem;
     }
 }

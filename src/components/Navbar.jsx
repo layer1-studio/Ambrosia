@@ -26,12 +26,9 @@ const Navbar = () => {
     return (
         <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
             <div className="nav-container">
-                <Link to="/" className="nav-logo">
-                    <img src={`${import.meta.env.BASE_URL}images/ambrosia-icon-cream.png`} alt="" className="nav-logo-icon" />
-                    <span className="nav-logo-text">
-                        <span className="nav-logo-main">Ambrosia</span>
-                        <span className="nav-logo-sub">Ceylon</span>
-                    </span>
+                <Link to="/" className="nav-logo" aria-label="Ambrosia Ceylon home">
+                    <img src={`${import.meta.env.BASE_URL}images/ambrosia-mark-cream.png`} alt="" className="nav-logo-icon" />
+                    <img src={`${import.meta.env.BASE_URL}images/ambrosia-wordmark-cream.png`} alt="Ambrosia Ceylon" className="nav-logo-wordmark" />
                 </Link>
 
                 {/* Desktop Links */}

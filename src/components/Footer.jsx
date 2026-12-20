@@ -10,7 +10,11 @@ const Footer = () => {
                 <div className="footer-divider"><span></span><i></i><span></span></div>
                 <div className="footer-content">
                     <div className="footer-column">
-                        <h4 className="font-heading">Ambrosia</h4>
+                        <img
+                            src={`${import.meta.env.BASE_URL}images/ambrosia-logo-cream.png`}
+                            alt="Ambrosia Ceylon"
+                            className="footer-logo"
+                        />
                         <p className="text-gray-500 text-sm leading-7">
                             Delivering the 100% authentic essence of Sri Lankan Ceylon Cinnamon to the world. A commitment
                             to purity, heritage, and health.
