@@ -1,10 +1,13 @@
 import emailjs from '@emailjs/browser';
 import { EXCHANGE_RATES } from '../context/CurrencyContext';
+import { buildInvoice, invoiceEmailHtml, simpleEmailHtml, INVOICE_STATUS } from './invoice';
 
 // EmailJS settings. The address emails are actually SENT FROM is not set here:
 // it's the Gmail account connected to SERVICE_ID in the EmailJS dashboard
 // (Email Services). The template must use {{to_email}} as "To Email",
-// {{from_name}} as "From Name" and {{reply_to}} as "Reply To".
+// {{from_name}} as "From Name", {{reply_to}} as "Reply To", {{subject}} as
+// "Subject", and its whole content must be {{{body_html}}}: every email's
+// HTML is built here (see utils/invoice.js).
 const SERVICE_ID = 'service_vnv2zdj';
 const PUBLIC_KEY = 'BsB9Xsr8nr5Yo-WuD';
 const DEFAULT_TEMPLATE_ID = 'template_fcosgki';
@@ -24,9 +27,9 @@ const send = (params, templateId = DEFAULT_TEMPLATE_ID) =>
         ...params
     }, PUBLIC_KEY);
 
-// Orders are stored in USD; emails always show rupees. An order placed in rupees
-// keeps the rate it was placed at. "Rs." is part of the value, so the EmailJS
-// template must not put its own currency sign before {{total_cost}} or {{shipping_cost}}.
+// Orders are stored in USD; amounts in alerts and status emails are in rupees. An order placed in rupees
+// keeps the rate it was placed at. (The invoice itself uses the currency the
+// customer checked out in; see buildInvoice.)
 const rupees = (usd, order) => {
     const rate = (order?.originalCurrency === 'LKR' && Number(order.exchangeRate)) || EXCHANGE_RATES.LKR;
     return `Rs. ${((Number(usd) || 0) * rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -84,7 +87,8 @@ export const sendStatusEmail = async (order, status, trackingNumber = '') => {
             total_cost: rupees(totalValue, order),
             message: message,
             subject: subject,
-            tracking_number: trackingNumber || 'N/A'
+            tracking_number: trackingNumber || 'N/A',
+            body_html: simpleEmailHtml({ greetingName: recipientName, message, orderNo: `#${order.id.slice(0, 8).toUpperCase()}` })
         };
 
         const response = await send(templateParams);
@@ -98,6 +102,7 @@ export const sendStatusEmail = async (order, status, trackingNumber = '') => {
                 to_email: ADMIN_NOTIFICATION_EMAIL,
                 message: `Order #${order.id.slice(0, 8).toUpperCase()} (${recipientName}) status changed to ${status}. ${message}`
             };
+            adminParams.body_html = simpleEmailHtml({ greetingName: 'Ambrosia team', message: adminParams.message, orderNo: `#${order.id.slice(0, 8).toUpperCase()}` });
             await send(adminParams);
             console.log(`[Email Success] Admin status notification sent for order ${order.id}: ${status}`);
         } catch (adminError) {
@@ -120,11 +125,13 @@ export const sendLowStockAlert = async (alerts) => {
     if (!alerts || alerts.length === 0) return;
     try {
         const lines = alerts.map(a => `${a.name}: ${a.stock} left`).join('\n');
+        const message = `These items are running low — stock up on the site:\n\n${lines}`;
         await send({
             to_name: 'Ambrosia Admin',
             to_email: ADMIN_NOTIFICATION_EMAIL,
             subject: 'Low Stock Alert',
-            message: `These items are running low — stock up on the site:\n\n${lines}`
+            message,
+            body_html: simpleEmailHtml({ greetingName: 'Ambrosia team', message })
         });
     } catch (error) {
         console.error('Failed to send low-stock alert:', error);
@@ -137,37 +144,6 @@ const shortRef = (id) => id.slice(0, 8).toUpperCase();
 // The reference the customer used for their transfer (ORD-XXXXX), else the short id.
 const orderRef = (order) => order.paymentReference || `#${shortRef(order.id)}`;
 const recipientOf = (order) => order.email || order.user || '';
-
-// Email clients need absolute image URLs; product images are stored as site paths.
-const absoluteImageUrl = (path) => {
-    if (!path || path.startsWith('http')) return path || '';
-    const base = import.meta.env.BASE_URL;
-    const clean = path.startsWith(base) ? path.slice(base.length) : path.replace(/^\//, '');
-    return `${window.location.origin}${base}${clean}`;
-};
-
-// HTML table rows for the order template's {{order_items_html}}.
-const orderItemsHtml = (order) => (order.cart || []).map(item => `
-    <tr style="vertical-align: top">
-        <td style="padding: 24px 8px 0 4px; width: 64px;">
-            ${item.image ? `<img width="64" height="64" style="height: 64px; width: 64px; object-fit: cover; border-radius: 4px;" src="${absoluteImageUrl(item.image)}" alt="${item.name}" />` : ''}
-        </td>
-        <td style="padding: 24px 8px 0 8px;">
-            <div style="font-family: 'Playfair Display', serif; font-size: 16px; color: #1a1a1a;">${item.name}</div>
-            <div style="font-size: 14px; color: #888; padding-top: 4px">Qty: ${item.quantity} × ${rupees(item.price, order)}</div>
-        </td>
-        <td style="padding: 24px 4px 0 0; white-space: nowrap; text-align: right;">
-            <strong style="color: #5b0e22;">${rupees(item.price * item.quantity, order)}</strong>
-        </td>
-    </tr>
-`).join('');
-
-const orderTemplateParams = (order) => ({
-    order_id: order.id,
-    order_items_html: orderItemsHtml(order),
-    shipping_cost: rupees(order.shippingCost, order),
-    total_cost: rupees(order.total, order)
-});
 
 /**
  * Customer's order confirmation — sent when the team approves their payment slip.
@@ -183,12 +159,14 @@ export const sendOrderConfirmationEmail = async (order) => {
         return false;
     }
     try {
+        const message = `Your payment for order ${orderRef(order)} has been approved and your order is confirmed. Your paid invoice is below. We are preparing your divine essence for dispatch, and will email you again when it ships.`;
         await send({
-            ...orderTemplateParams(order),
+            order_id: order.id,
             to_name: order.firstName || 'Customer',
             to_email: to,
-            subject: `Order confirmed ${orderRef(order)}`,
-            message: `Your bank transfer for order ${orderRef(order)} has been verified and your order is confirmed. We are preparing your divine essence for dispatch, and will email you again when it ships.`
+            subject: `Payment approved: order confirmed ${orderRef(order)}`,
+            message,
+            body_html: invoiceEmailHtml(buildInvoice(order, INVOICE_STATUS.PAID), { greetingName: order.firstName, intro: message })
         });
         return true;
     } catch (error) {
@@ -206,12 +184,14 @@ export const sendPaymentRejectedEmail = async (order, reason = '') => {
     const to = recipientOf(order);
     if (!to) return false;
     try {
+        const message = `We couldn't verify the bank transfer for your order ${orderRef(order)}, so it has not been placed.${reason ? ` Reason: ${reason}.` : ''} Please reply to this email if you believe this is a mistake.`;
         await send({
-            ...orderTemplateParams(order),
+            order_id: order.id,
             to_name: order.firstName || 'Customer',
             to_email: to,
             subject: `Payment not verified ${orderRef(order)}`,
-            message: `We couldn't verify the bank transfer for your order ${orderRef(order)}, so it has not been placed.${reason ? ` Reason: ${reason}.` : ''} Please reply to this email if you believe this is a mistake.`
+            message,
+            body_html: simpleEmailHtml({ greetingName: order.firstName, message, orderNo: orderRef(order) })
         });
         return true;
     } catch (error) {
@@ -228,12 +208,14 @@ export const sendOrderReceivedEmail = async (order) => {
     const to = recipientOf(order);
     if (!to) return;
     try {
+        const message = `Thank you for your order ${orderRef(order)}. We have received your payment slip and are now verifying your bank transfer, so payment approval is pending. Your invoice is below. You'll get another email with the paid invoice as soon as your payment is approved.`;
         await send({
-            ...orderTemplateParams(order),
+            order_id: order.id,
             to_name: order.firstName || 'Customer',
             to_email: to,
-            subject: `Order received ${orderRef(order)}`,
-            message: `Thank you for your order ${orderRef(order)}. We have received your payment slip and will verify your bank transfer shortly. You'll get another email as soon as your order is confirmed.`
+            subject: `Order received ${orderRef(order)}: payment approval pending`,
+            message,
+            body_html: invoiceEmailHtml(buildInvoice(order, INVOICE_STATUS.PENDING), { greetingName: order.firstName, intro: message })
         });
     } catch (error) {
         console.error(`Failed to send order-received email for order ${order.id}:`, error);
@@ -246,13 +228,15 @@ export const sendOrderReceivedEmail = async (order) => {
  */
 export const sendSlipReceivedAdminEmail = async (order) => {
     try {
+        const message = `${order.firstName} ${order.lastName} (${recipientOf(order)}) placed order ${orderRef(order)} and uploaded a bank-transfer slip for ${rupees(order.total, order)}. Review it in the admin panel under Orders → Payment approval.`;
         await send({
-            ...orderTemplateParams(order),
+            order_id: order.id,
             to_name: 'Ambrosia Admin',
             to_email: ADMIN_NOTIFICATION_EMAIL,
             reply_to: recipientOf(order) || STORE_EMAIL,
             subject: `Payment slip to review ${orderRef(order)}`,
-            message: `${order.firstName} ${order.lastName} (${recipientOf(order)}) placed order ${orderRef(order)} and uploaded a bank-transfer slip for ${rupees(order.total, order)}. Review it in the admin panel under Orders → Payment approval.`
+            message,
+            body_html: simpleEmailHtml({ greetingName: 'Ambrosia team', message, orderNo: orderRef(order) })
         });
     } catch (error) {
         console.error(`Failed to send slip alert for order ${order.id}:`, error);

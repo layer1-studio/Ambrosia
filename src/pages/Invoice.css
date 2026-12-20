@@ -1,0 +1,178 @@
+/* Invoice page: matches "Ambrosia Ceylon Invoice Template.pdf" and prints as one A4 page. */
+.invoice-page {
+    --inv-maroon: #560a1e;
+    --inv-cream: #e6dcc9;
+    --inv-gold: #a87b2f;
+    --inv-line: #cdbfa6;
+    min-height: 100vh;
+    background: #f3efe8;
+    padding: 32px 16px 64px;
+    font-family: 'Outfit', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    color: var(--inv-maroon);
+}
+
+.invoice-msg { max-width: 600px; margin: 80px auto; text-align: center; font-size: 18px; }
+
+.invoice-actions {
+    max-width: 794px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: #7a5347;
+}
+.invoice-actions button {
+    background: var(--inv-maroon);
+    color: var(--inv-cream);
+    border: 0;
+    padding: 12px 24px;
+    font: inherit;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.invoice-sheet {
+    max-width: 794px; /* A4 width at 96dpi */
+    margin: 0 auto;
+    background: var(--inv-cream);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+    padding-bottom: 28px;
+}
+
+.inv-head {
+    position: relative;
+    overflow: hidden;
+    background: var(--inv-maroon);
+    color: var(--inv-cream);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 30px 56px;
+    min-height: 228px;
+}
+.inv-topo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.25;
+    pointer-events: none;
+}
+.inv-brand { position: relative; text-align: center; }
+.inv-brand img { width: 70px; display: block; margin: 0 auto 12px; }
+.inv-wordmark { font-family: 'Raflesia', 'Playfair Display', Georgia, serif; font-size: 22px; letter-spacing: 5px; }
+.inv-sub { font-size: 11px; letter-spacing: 5px; margin-top: 4px; }
+.inv-title { position: relative; text-align: right; }
+.inv-title h1 { font-weight: 300; font-size: 50px; letter-spacing: 8px; margin: 0; color: var(--inv-cream); font-family: inherit; }
+.inv-no {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 5px 12px;
+    border: 1px solid var(--inv-cream);
+    font-size: 13px;
+    letter-spacing: 4px;
+}
+
+.inv-label { font-size: 11px; letter-spacing: 3.5px; text-transform: uppercase; }
+.inv-meta { display: flex; justify-content: space-between; gap: 24px; padding: 34px 56px 0; }
+.inv-meta .right, .inv-pay .right { text-align: right; }
+.inv-big { font-size: 20px; margin-top: 10px; }
+.inv-small { font-size: 13px; margin-top: 6px; max-width: 320px; }
+.inv-meta .right .inv-small { margin-left: auto; }
+
+.inv-status {
+    margin: 18px 56px 0;
+    display: inline-block;
+    padding: 6px 14px;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+.inv-status-pending { background: #f6e7c1; color: #7a5410; }
+.inv-status-paid { background: #dcebd9; color: #2f5d2a; }
+.inv-status-rejected { background: #f3d6d6; color: #7c1c1c; }
+
+.inv-divider { position: relative; margin: 24px 56px 0; border-top: 1px solid var(--inv-maroon); text-align: center; }
+.inv-divider span { position: relative; top: -10px; background: var(--inv-cream); color: var(--inv-gold); padding: 0 12px; font-size: 12px; }
+
+.inv-table { width: calc(100% - 112px); margin: 18px 56px 0; border-collapse: collapse; }
+.inv-table th {
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 0 6px 12px 0;
+    border-bottom: 1.5px solid var(--inv-maroon);
+}
+.inv-table td { padding: 16px 6px 16px 0; border-bottom: 1px solid var(--inv-line); vertical-align: top; font-size: 14px; }
+.inv-table tbody tr:last-child td { border-bottom: 1.5px solid var(--inv-maroon); }
+.inv-table .c { text-align: center; }
+.inv-table .r { text-align: right; padding-right: 0; white-space: nowrap; }
+.inv-table .strong { font-weight: 600; }
+.inv-item { font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
+.inv-desc { font-size: 12px; color: #7a5347; margin-top: 4px; }
+
+.inv-totals { padding: 14px 56px 0; }
+.inv-totals .row { display: grid; grid-template-columns: 1fr 150px 160px; align-items: center; padding: 6px 0; font-size: 15px; }
+.inv-totals .row > span:last-child { text-align: right; }
+.inv-totals .row .inv-label { text-align: right; padding-right: 24px; }
+.inv-totals .qty { text-align: right; padding-right: 92px; }
+.inv-totals .total > span:last-child { font-size: 30px; font-weight: 600; }
+.inv-note { text-align: right; font-size: 12px; margin-top: 6px; }
+
+.inv-pay {
+    margin: 30px 56px 0;
+    border: 1px solid var(--inv-maroon);
+    outline: 1px solid var(--inv-maroon);
+    outline-offset: -6px;
+    padding: 24px 36px;
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 14px;
+}
+.inv-pay p { margin: 8px 0 0; }
+.inv-phone { font-size: 22px; margin-top: 10px; white-space: nowrap; }
+
+.inv-foot { text-align: center; font-size: 12px; margin-top: 24px; padding: 0 24px; }
+
+@media (max-width: 640px) {
+    .inv-head { padding: 24px; min-height: 0; }
+    .inv-title h1 { font-size: 32px; }
+    .inv-meta, .inv-totals { padding-left: 20px; padding-right: 20px; }
+    .inv-meta { flex-direction: column; }
+    .inv-meta .right { text-align: left; }
+    .inv-status, .inv-divider, .inv-pay { margin-left: 20px; margin-right: 20px; }
+    .inv-table { width: calc(100% - 40px); margin-left: 20px; margin-right: 20px; }
+    .inv-totals .row { grid-template-columns: 1fr 110px 110px; }
+    .inv-totals .qty { padding-right: 20px; }
+    .inv-pay { flex-direction: column; padding: 20px; }
+    .inv-pay .right { text-align: left; }
+}
+
+@media print {
+    @page { size: A4; margin: 0; }
+    html, body { background: var(--inv-cream, #e6dcc9) !important; }
+    body * { visibility: hidden; }
+    .invoice-sheet, .invoice-sheet * { visibility: visible; }
+    .invoice-page { padding: 0; background: none; min-height: 0; }
+    .invoice-sheet {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 210mm;
+        min-height: 297mm;
+        max-width: none;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .no-print { display: none !important; }
+}

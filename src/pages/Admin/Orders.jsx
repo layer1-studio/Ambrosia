@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Search, X, Trash2, Gift, Check, Store, Plus, FileText, ExternalLink, ShieldCheck, Ban } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { sendStatusEmail, sendOrderConfirmationEmail, sendPaymentRejectedEmail, sendLowStockAlert } from '../../utils/email';
+import { saveInvoice, INVOICE_STATUS } from '../../utils/invoice';
 import { reserveStock } from '../../utils/orders';
 import { PAYMENT_STATUS, isCapturedOrder } from '../../utils/payments';
 import './Admin.css';
@@ -89,6 +90,8 @@ const Orders = () => {
                     paymentReviewedBy: currentUser?.email || ''
                 });
             });
+            // Mark the invoice paid before emailing, so its link shows "Paid".
+            await saveInvoice(db, order, INVOICE_STATUS.PAID);
             const emailed = await sendOrderConfirmationEmail(order);
             await recordConfirmationEmail(order.id, emailed);
             await sendLowStockAlert(lowStockAlerts);
@@ -148,6 +151,7 @@ const Orders = () => {
                 paymentReviewedAt: serverTimestamp(),
                 paymentReviewedBy: currentUser?.email || ''
             });
+            await saveInvoice(db, order, INVOICE_STATUS.REJECTED);
             await sendPaymentRejectedEmail(order, reason);
             setRejecting(false);
             setRejectReason('');

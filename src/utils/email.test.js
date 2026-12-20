@@ -33,6 +33,7 @@ describe('order emails', () => {
         expect(p.reply_to).toBe(STORE_EMAIL);
         expect(STORE_EMAIL).toBe('kavisharatnayaka@gmail.com');
         expect(p.subject).toContain('ORD-ABCDE');
+        expect(p.body_html).toContain('Paid · payment approved');
     });
 
     test('confirmation reports failure instead of throwing', async () => {
@@ -53,7 +54,9 @@ describe('order emails', () => {
         emailjs.send.mockResolvedValue({ status: 200 });
         await sendOrderReceivedEmail(order);
         expect(lastParams().to_email).toBe('customer@example.com');
-        expect(lastParams().subject).toBe('Order received ORD-ABCDE');
+        expect(lastParams().subject).toBe('Order received ORD-ABCDE: payment approval pending');
+        expect(lastParams().body_html).toContain('Payment approval pending');
+        expect(lastParams().body_html).toContain('#/invoice/abcdefgh1234');
     });
 
     test('admin slip alert lets the admin reply straight to the customer', async () => {
@@ -63,20 +66,19 @@ describe('order emails', () => {
         expect(lastParams().to_email).toBe('kavisharatnayaka@gmail.com');
     });
 
-    test('amounts are in rupees, including items and delivery', async () => {
+    test('an order placed in rupees is invoiced in rupees, delivery included', async () => {
         emailjs.send.mockResolvedValue({ status: 200 });
-        await sendOrderConfirmationEmail({ ...order, total: 15 + 500 / 300, shippingCost: 500 / 300 });
-        const p = lastParams();
-        expect(p.total_cost).toBe('Rs. 5,000.00');
-        expect(p.shipping_cost).toBe('Rs. 500.00');
-        expect(p.order_items_html).toContain('Rs. 4,500.00');
-        expect(p.order_items_html).not.toContain('$');
+        await sendOrderConfirmationEmail({ ...order, originalCurrency: 'LKR', exchangeRate: 300, shippingCost: 500 / 300 });
+        const html = lastParams().body_html;
+        expect(html).toContain('Total LKR');
+        expect(html).toContain('>4,500.00<');
+        expect(html).toContain('>500.00<');
+        expect(html).toContain('>5,000.00<');
     });
 
     test('a rupee order keeps the rate it was placed at', async () => {
         emailjs.send.mockResolvedValue({ status: 200 });
         await sendSlipReceivedAdminEmail({ ...order, originalCurrency: 'LKR', exchangeRate: 310 });
-        expect(lastParams().total_cost).toBe('Rs. 7,750.00');
         expect(lastParams().message).toContain('Rs. 7,750.00');
     });
 });

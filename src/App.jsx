@@ -19,6 +19,7 @@ import TrackOrder from './pages/TrackOrder';
 import OrderConfirmation from './pages/OrderConfirmation';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import Terms from './pages/Terms';
+import Invoice from './pages/Invoice';
 import AdminLogin from './pages/Admin/Login';
 import AdminLayout from './pages/Admin/AdminLayout';
 import Dashboard from './pages/Admin/Dashboard';
@@ -68,6 +69,9 @@ function App() {
                                     <Route path="analytics" element={<Analytics />} />
                                     <Route path="settings" element={<Settings />} />
                                 </Route>
+
+                                {/* Invoice linked from order emails: standalone so it prints as one page */}
+                                <Route path="/invoice/:id" element={<Invoice />} />
 
                                 {/* Public Routes - With Navbar/Footer Layout */}
                                 <Route path="/" element={<PublicLayout />}>
