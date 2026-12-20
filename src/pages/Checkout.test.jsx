@@ -101,7 +101,8 @@ describe('Checkout Page', () => {
         fill('Address', '1 Galle Road');
         fill('City', 'Colombo');
         fill('Postal Code', '00300');
-        fill('Country', 'Sri Lanka');
+        // Country is fixed to Sri Lanka (we only deliver locally).
+        expect(screen.getByLabelText('Country')).toHaveValue('Sri Lanka');
 
         fireEvent.submit(screen.getByRole('button', { name: /Submit order/i }).closest('form'));
 
@@ -119,5 +120,23 @@ describe('Checkout Page', () => {
         expect(screen.getByText(/Payment by bank transfer/i)).toBeInTheDocument();
         expect(screen.getByText('Account number')).toBeInTheDocument();
         expect(screen.getByText(/Upload payment slip/i)).toBeInTheDocument();
+    });
+
+    test('adds the chosen delivery charge to the total', () => {
+        render(
+            <BrowserRouter>
+                <CurrencyProvider>
+                    <Checkout />
+                </CurrencyProvider>
+            </BrowserRouter>
+        );
+        // Cart is $10; standard delivery within Colombo (Rs. 500) is preselected.
+        const totalText = () => screen.getByText('Total').nextElementSibling.textContent;
+        expect(totalText()).toBe('$11.67');
+
+        // Express, island-wide = Rs. 2,000 → $6.67 on a $10 cart.
+        const radios = screen.getAllByRole('radio', { name: /Express/i });
+        fireEvent.click(radios[radios.length - 1]);
+        expect(totalText()).toBe('$16.67');
     });
 });

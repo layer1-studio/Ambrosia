@@ -10,6 +10,7 @@ import { cartKey } from '../utils/products';
 import { orderCartRecord } from '../utils/orders';
 import { BANK_DETAILS, PAYMENT_STATUS, SLIP_ACCEPT, validateSlip, slipPath } from '../utils/payments';
 import { sendOrderReceivedEmail, sendSlipReceivedAdminEmail } from '../utils/email';
+import { SHIPPING_OPTIONS, DEFAULT_SHIPPING_ID, DELIVERY_COUNTRY, shippingOption, shippingLabel, shippingCostUSD } from '../utils/shipping';
 import './Checkout.css';
 
 // Payment is by bank transfer: the customer transfers the total, uploads the slip,
@@ -36,12 +37,14 @@ const Checkout = () => {
         city: '',
         state: '',
         zip: '',
-        country: '',
+        country: DELIVERY_COUNTRY,
         phone: '',
-        shippingMethod: 'standard'
+        shippingMethod: DEFAULT_SHIPPING_ID
     });
 
-    const [shippingCost, setShippingCost] = useState(10);
+    // The chosen delivery option's charge is added to the order total.
+    const selectedShipping = shippingOption(formData.shippingMethod);
+    const shippingCost = shippingCostUSD(selectedShipping);
     const finalTotal = cartTotal + shippingCost;
 
     const handleInputChange = (e) => {
@@ -49,9 +52,8 @@ const Checkout = () => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleShippingChange = (method, cost) => {
-        setFormData(prev => ({ ...prev, shippingMethod: method }));
-        setShippingCost(cost);
+    const handleShippingChange = (id) => {
+        setFormData(prev => ({ ...prev, shippingMethod: id }));
     };
 
     const handleSlipChange = (e) => {
@@ -96,6 +98,8 @@ const Checkout = () => {
                 items: cartItems.length,
                 subtotal: cartTotal,
                 shippingCost,
+                shippingLabel: shippingLabel(selectedShipping),
+                shippingLKR: selectedShipping.lkr,
                 total: finalTotal,
                 cart: orderCartRecord(cartItems),
                 hasGiftPack: cartItems.some(item => item.isGiftPack),
@@ -179,9 +183,10 @@ const Checkout = () => {
                                     value={formData.zip} onChange={handleInputChange}
                                 />
                                 <input
-                                    type="text" name="country" placeholder="Country"
-                                    className="form-input" required
-                                    value={formData.country} onChange={handleInputChange}
+                                    type="text" name="country" aria-label="Country"
+                                    className="form-input" readOnly
+                                    value={DELIVERY_COUNTRY}
+                                    title="We currently deliver within Sri Lanka only"
                                 />
                                 <input
                                     type="tel" name="phone" placeholder="Contact Number (for delivery)"
@@ -193,27 +198,24 @@ const Checkout = () => {
 
                         {/* Shipping Method */}
                         <section className="checkout-section mb-16">
-                            <span className="checkout-eyebrow">02 — Shipping method</span>
+                            <span className="checkout-eyebrow">02 — Delivery</span>
                             <div className="shipping-options mt-6 border-t border-maroon/15">
-                                <label className={`shipping-option ${formData.shippingMethod === 'standard' ? 'active' : ''}`}>
-                                    <input
-                                        type="radio" name="shipping"
-                                        checked={formData.shippingMethod === 'standard'}
-                                        onChange={() => handleShippingChange('standard', 10)}
-                                    />
-                                    <span className="shipping-option-label">Standard (5–10 days)</span>
-                                    <span className="shipping-option-price">{formatPrice(10)}</span>
-                                </label>
-                                <label className={`shipping-option ${formData.shippingMethod === 'express' ? 'active' : ''}`}>
-                                    <input
-                                        type="radio" name="shipping"
-                                        checked={formData.shippingMethod === 'express'}
-                                        onChange={() => handleShippingChange('express', 25)}
-                                    />
-                                    <span className="shipping-option-label">Express (2–3 days)</span>
-                                    <span className="shipping-option-price">{formatPrice(25)}</span>
-                                </label>
+                                {SHIPPING_OPTIONS.map(option => (
+                                    <label key={option.id} className={`shipping-option ${formData.shippingMethod === option.id ? 'active' : ''}`}>
+                                        <input
+                                            type="radio" name="shipping"
+                                            checked={formData.shippingMethod === option.id}
+                                            onChange={() => handleShippingChange(option.id)}
+                                        />
+                                        <span className="shipping-option-label">
+                                            {option.speed}
+                                            <span className="shipping-option-zone">{option.zone}</span>
+                                        </span>
+                                        <span className="shipping-option-price">{formatPrice(shippingCostUSD(option))}</span>
+                                    </label>
+                                ))}
                             </div>
+                            <p className="shipping-note">We currently deliver within Sri Lanka only. For overseas orders, please <a href="#/contact">contact us</a>.</p>
                         </section>
 
                         {/* Payment: bank transfer + slip */}
@@ -290,7 +292,7 @@ const Checkout = () => {
                                     <span>{formatPrice(cartTotal)}</span>
                                 </div>
                                 <div className="summary-row">
-                                    <span>Shipping</span>
+                                    <span>Delivery <span className="summary-shipping-zone">({selectedShipping.speed}, {selectedShipping.zone})</span></span>
                                     <span>{formatPrice(shippingCost)}</span>
                                 </div>
                                 <div className="summary-row summary-total">

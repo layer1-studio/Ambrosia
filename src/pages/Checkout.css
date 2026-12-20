@@ -76,6 +76,31 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.9rem;
     color: var(--color-secondary);
+    white-space: nowrap;
+}
+
+.shipping-option-zone {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--color-ink-muted);
+    margin-top: 0.15rem;
+}
+
+.shipping-note {
+    margin-top: 0.9rem;
+    font-size: 0.8rem;
+    color: var(--color-ink-muted);
+}
+
+.shipping-note a {
+    color: var(--color-secondary);
+    text-decoration: underline;
+}
+
+.summary-shipping-zone {
+    font-size: 0.75em;
+    opacity: 0.8;
 }
 
 /* ---------- Payment method ---------- */
