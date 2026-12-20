@@ -5,7 +5,7 @@ import { Mail, Phone, MapPin, Instagram } from 'lucide-react';
 import emailjs from '@emailjs/browser';
 import './Contact.css';
 
-import { ADMIN_NOTIFICATION_EMAIL } from '../utils/email';
+import { ADMIN_NOTIFICATION_EMAIL, STORE_EMAIL } from '../utils/email';
 
 const Contact = () => {
     const [formData, setFormData] = useState({
@@ -80,7 +80,7 @@ const Contact = () => {
                                 </div>
                                 <div className="method-details">
                                     <h4 className="method-label">Email Essence</h4>
-                                    <p className="method-value">ambrosiaceylon@gmail.com</p>
+                                    <p className="method-value"><a href={`mailto:${STORE_EMAIL}`}>{STORE_EMAIL}</a></p>
                                 </div>
                             </div>
 
