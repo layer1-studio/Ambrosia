@@ -2,12 +2,12 @@
 
 /* Logo wordmark font. Raflesia isn't on Google Fonts, so it's self-hosted:
    drop Raflesia-Regular.woff2 (or .otf / .ttf) into public/fonts/.
-   Paths include the /Ambrosia/ base from vite.config.js. */
+   Paths are from the site root (base "/" in vite.config.js). */
 @font-face {
   font-family: 'Raflesia';
-  src: url('/Ambrosia/fonts/Raflesia-Regular.woff2') format('woff2'),
-       url('/Ambrosia/fonts/Raflesia-Regular.otf') format('opentype'),
-       url('/Ambrosia/fonts/Raflesia-Regular.ttf') format('truetype');
+  src: url('/fonts/Raflesia-Regular.woff2') format('woff2'),
+       url('/fonts/Raflesia-Regular.otf') format('opentype'),
+       url('/fonts/Raflesia-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;

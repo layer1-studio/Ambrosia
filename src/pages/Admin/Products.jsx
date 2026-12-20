@@ -8,10 +8,10 @@ import { sortProducts, getSizes, fromPrice, totalStock } from '../../utils/produ
 import './Admin.css';
 
 const IMAGE_MAP = {
-    'divine': '/Ambrosia/images/divine.png',
-    'kuveni': '/Ambrosia/images/kuveni.png',
-    'ravana': '/Ambrosia/images/ravana.png',
-    'garden': '/Ambrosia/images/garden.png'
+    'divine': '/images/divine.png',
+    'kuveni': '/images/kuveni.png',
+    'ravana': '/images/ravana.png',
+    'garden': '/images/garden.png'
 };
 
 const CATEGORIES = ['Powder', 'Quills', 'Blends', 'Gift Sets', 'Limited Edition', 'Skin Care', 'Hair Care', 'Wellness', 'Sets'];

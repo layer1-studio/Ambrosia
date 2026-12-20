@@ -4,8 +4,8 @@ import './AboutCinnamon.css';
 import './LegalPage.css';
 import './AboutUs.css';
 
-const productionVideo = '/Ambrosia/images/cinnamon-shoot.mp4';
-const topoGold = '/Ambrosia/images/topo_gold.svg';
+const productionVideo = '/images/cinnamon-shoot.mp4';
+const topoGold = '/images/topo_gold.svg';
 
 const AboutCinnamon = () => {
     const videoRef = useRef(null);
@@ -96,7 +96,7 @@ const AboutCinnamon = () => {
                         <p className="origin-signoff">From our island to your table — the golden spice, as it was always meant to be.</p>
                     </div>
                     <div className="mission-image">
-                        <img src="/Ambrosia/images/garden.png" alt="Ambrosia Ceylon cinnamon garden" className="rounded-lg shadow-2xl" />
+                        <img src="/images/garden.png" alt="Ambrosia Ceylon cinnamon garden" className="rounded-lg shadow-2xl" />
                     </div>
                 </div>
             </section>
