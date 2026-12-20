@@ -45,6 +45,20 @@ service cloud.firestore {
       allow update: if isAdmin(); 
     }
 
+    // Invoices (linked from order emails): anyone with the link can open one
+    // (the id is the order's random id), but nobody except admins can list them.
+    // Checkout creates it as "pending" for an order that exists; only admins change it.
+    match /invoices/{orderId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (
+        request.resource.data.status == 'pending' &&
+        request.resource.data.orderId == orderId &&
+        exists(/databases/$(database)/documents/orders/$(orderId))
+      );
+      allow update, delete: if isAdmin();
+    }
+
     // Users: Owner can read/write own profile, Admin can read all
     match /users/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();

@@ -33,6 +33,7 @@ describe('order emails', () => {
         expect(p.reply_to).toBe(STORE_EMAIL);
         expect(STORE_EMAIL).toBe('kavisharatnayaka@gmail.com');
         expect(p.subject).toContain('ORD-ABCDE');
+        expect(p.body_html).toContain('Paid · payment approved');
     });
 
     test('confirmation reports failure instead of throwing', async () => {
@@ -53,7 +54,9 @@ describe('order emails', () => {
         emailjs.send.mockResolvedValue({ status: 200 });
         await sendOrderReceivedEmail(order);
         expect(lastParams().to_email).toBe('customer@example.com');
-        expect(lastParams().subject).toBe('Order received ORD-ABCDE');
+        expect(lastParams().subject).toBe('Order received ORD-ABCDE: payment approval pending');
+        expect(lastParams().body_html).toContain('Payment approval pending');
+        expect(lastParams().body_html).toContain('#/invoice/abcdefgh1234');
     });
 
     test('admin slip alert lets the admin reply straight to the customer', async () => {

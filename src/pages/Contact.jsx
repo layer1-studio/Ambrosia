@@ -6,6 +6,7 @@ import emailjs from '@emailjs/browser';
 import './Contact.css';
 
 import { ADMIN_NOTIFICATION_EMAIL, STORE_EMAIL } from '../utils/email';
+import { simpleEmailHtml } from '../utils/invoice';
 
 const Contact = () => {
     const [formData, setFormData] = useState({
@@ -42,7 +43,11 @@ const Contact = () => {
                         subject: 'New Contact Message',
                         from_name: 'Ambrosia Ceylon',
                         reply_to: formData.email,
-                        message: `You have an unread message on Ambrosia Admin from ${formData.name} (${formData.email}), re: "${formData.subject}":\n\n${formData.message}`
+                        message: `You have an unread message on Ambrosia Admin from ${formData.name} (${formData.email}), re: "${formData.subject}":\n\n${formData.message}`,
+                        body_html: simpleEmailHtml({
+                            greetingName: 'Ambrosia team',
+                            message: `You have an unread message on Ambrosia Admin from ${formData.name} (${formData.email}), re: "${formData.subject}":\n\n${formData.message}`
+                        })
                     },
                     'BsB9Xsr8nr5Yo-WuD'
                 );
